@@ -5,7 +5,7 @@ One prompt per part. Run them **in order**, one Claude Code session (or `/clear`
 Each step must end with:
 
 1. the new tests passing,
-2. the full suite still green: `bin/rails test`,
+2. the regression set still green (full `bin/rails test` runs once, in step 8),
 3. `bin/rubocop` clean on the files it touched,
 4. one commit.
 
@@ -45,7 +45,10 @@ How to work:
    d. Repeat for the next test case. Do not write production code that no failing test asked for.
 3. Keep business logic in models/POROs under app/models/zakat/; thin controllers.
 4. Run the step's tests: bin/rails test <files>
-5. Run the full suite: bin/rails test. Every test that passed before this step must still pass. If an older zakat test fails only because this step deliberately replaces the code it tests, delete or rewrite that test and say so in the report. Never weaken or skip an unrelated test.
+5. Run the regression set (the full suite has ~20,000 tests and takes over an hour on this laptop, so it runs once in step 8):
+   PARALLEL_WORKERS=4 bin/rails test test/models/zakat test/controllers/zakat_controller_test.rb test/controllers/zakat test/models/exchange_rate_test.rb test/models/exchange_rate test/models/account/syncer_test.rb test/models/account_test.rb test/models/balance test/jobs
+   plus every test file for code you touched outside app/models/zakat (find them with: git diff --name-only | grep -v zakat, then the matching test/ path).
+   Every test in that set that passed before this step must still pass. If an older zakat test fails only because this step deliberately replaces the code it tests, delete or rewrite that test and say so in the report. Never weaken or skip an unrelated test.
 6. Run bin/rubocop on touched Ruby files (and bundle exec erb_lint on touched ERB). Fix offenses.
 7. Do not run migrations automatically, start the server or touch credentials (AGENTS.md). If a migration is needed, write it and tell me the command.
 8. Commit with an imperative subject <= 72 chars.
@@ -277,7 +280,7 @@ Read: docs/zakat.md, docs/zakat-architecture.md, docs/zakat-research/*, docs/llm
 Do:
 - Rewrite docs/zakat.md for users and judges: what it does, the four madhhabs, every rule with its citation (generated from the policy files if possible), team decisions (section 13), mufti consultations (names/dates: leave a clearly marked TODO for the team), limits (jewellery, data Sure does not store, unsupported keys per madhhab), and how recalculation works.
 - A demo seed task (lib/tasks/zakat_demo.rake) that creates one demo user with: a cash account above nisab for 14 lunar months, a shared account at 40%, a loan, a back-dated import, one finalized hawl with two payments, and stubbed-free prices stored in exchange_rates for the dates used.
-- Run the whole checklist: bin/rails test, system tests if available, bin/rubocop, bundle exec erb_lint --lint-all, npx biome check (if JS touched), bin/brakeman --no-pager. Fix zakat issues; report anything outside zakat.
+- Run the whole checklist: PARALLEL_WORKERS=4 bin/rails test (full suite, ~20,000 tests; close Chrome first), system tests if available, bin/rubocop, bundle exec erb_lint --lint-all, npx biome check (if JS touched), bin/brakeman --no-pager. Fix zakat issues; report anything outside zakat.
 
 Report: final test counts, lint results, and a 10-line demo script.
 ```
