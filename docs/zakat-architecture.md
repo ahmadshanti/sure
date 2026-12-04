@@ -35,7 +35,7 @@ This document turns the team's nine decisions (`zakat-decisions.md`) and the fou
 | Daily balances per account | `Balance` (materialized by `Balance::Materializer` during sync) | Source of the daily zakat pool |
 | Back-dated edits / imports | `Account#sync_later` → `Account::Syncer#perform_post_sync` | Hook to trigger zakat recalculation |
 | FX rates + cache table | `ExchangeRate`, `ExchangeRate::Provided`, `Provider::Registry.for_concept(:exchange_rates)` (Twelve Data primary, Frankfurter fallback, `FALLBACK_DOWN_KEY`) | Primary/fallback FX; we add TTL + hold semantics |
-| Provider abstraction | `Provider::Registry` (concepts: exchange_rates, securities, …) | Register a new `:metal_prices` concept |
+| Provider abstraction | `Provider::Registry` (concepts: exchange_rates, securities, …) | Fetch gold and silver as currencies XAU and XAG through the same providers |
 | Account ownership & sharing | `Account.owner_id`, `AccountShare` (permission, include_in_finances) | Ownership resolution, authorization |
 | Account kinds | `Depository`, `Investment` (subtypes incl. 401k, ira, gold…), `Crypto`, `Property`, `Vehicle`, `OtherAsset`, `CreditCard` (due_day, minimum_payment), `Loan` (term_months, interest_rate, start_date) | Classification and debt data |
 | Transaction kinds | `Transaction.kind` (`standard`, `funds_movement`, `cc_payment`, `loan_payment`, `investment_contribution`, `one_time`) | Distinguish internal transfers from new money |
@@ -55,7 +55,7 @@ flowchart TD
   end
 
   subgraph Zakat["Zakat module"]
-    ENR[Enrollment<br/>opt-in + madhhab]
+    ENR[Profile<br/>opt-in + madhhab]
     ADP[SureAdapter<br/>anti-corruption layer]
     CLS[Classification chain]
     OWN[Ownership resolver]
@@ -119,45 +119,53 @@ flowchart TD
 
 ---
 
-## 5. Domain model
+## 5. Domain model (simplified: 4 tables)
+
+The team chose a smaller schema that keeps every requirement. Eleven planned tables became four by merging tables that share a key or are one-to-one. Metal prices reuse Sure's `exchange_rates`.
 
 ```mermaid
 erDiagram
-  USER ||--o| ZAKAT_ENROLLMENT : "opts in"
-  ZAKAT_ENROLLMENT ||--o{ ZAKAT_HAWL : tracks
-  ZAKAT_HAWL ||--o| ZAKAT_OBLIGATION : "produces on due date"
-  ZAKAT_OBLIGATION ||--|| ZAKAT_SNAPSHOT : "frozen inputs"
-  ZAKAT_OBLIGATION ||--o{ ZAKAT_PAYMENT_ALLOCATION : "paid by"
-  ZAKAT_PAYMENT ||--o{ ZAKAT_PAYMENT_ALLOCATION : allocates
-  ZAKAT_PAYMENT }o--o| ENTRY : "optional link to Sure transaction"
-  ZAKAT_OBLIGATION ||--o{ ZAKAT_ADJUSTMENT : "corrected by"
-  ACCOUNT ||--o{ ZAKAT_ACCOUNT_CLASSIFICATION : "classified as"
-  ACCOUNT ||--o{ ZAKAT_OWNERSHIP_SHARE : "owned in share"
-  USER ||--o{ ZAKAT_OWNERSHIP_SHARE : holds
-  ZAKAT_PRICE_QUOTE }o--|| ZAKAT_SNAPSHOT : "referenced by"
-  ZAKAT_SAVING_PLAN }o--|| ZAKAT_HAWL : plans
+  USER ||--o| ZAKAT_PROFILE : "opts in"
+  USER ||--o{ ZAKAT_ACCOUNT_SETTING : "classifies + owns share"
+  ACCOUNT ||--o{ ZAKAT_ACCOUNT_SETTING : "per user"
+  ZAKAT_PROFILE ||--o{ ZAKAT_HAWL : tracks
+  ZAKAT_HAWL ||--o{ ZAKAT_LEDGER_ENTRY : "paid / corrected by"
+  ZAKAT_LEDGER_ENTRY }o--o| ENTRY : "optional link to Sure transaction"
+  ZAKAT_HAWL }o--o| ZAKAT_HAWL : "continued_from (madhhab change)"
 ```
 
-| Table | Key columns | Notes |
+| Table | Key columns | Replaces |
 |---|---|---|
-| `zakat_enrollments` | user_id (unique), madhhab (`hanafi/maliki/shafii/hanbali`), policy_version, enrolled_at, disabled_at | Replaces `zakat_profiles`. **No price columns** (C10). |
-| `zakat_account_classifications` | account_id, user_id, category (`cash`, `trade_goods`, `gold`, `silver`, `jewellery_worn`, `jewellery_saved`, `investment_trading`, `investment_holding`, `retirement_withdrawable`, `retirement_locked`, `personal_use`, `debt`, …), source (`user`, `subtype_map`, `default`), confirmed_at | Output of the classification chain; user answers stored here |
-| `zakat_ownership_shares` | account_id, user_id, share_percent (0–100), confirmed_at | Sure has no ownership %. Owner defaults to 100%; a member an account is shared with starts at NEEDS_INPUT. Σ per account ≤ 100 (DB check + validation). |
-| `zakat_hawls` | enrollment_id, started_on (Gregorian + Hijri), due_on, state, broken_on, break_reason, policy_version | One row per hawl (and per lot where the madhhab needs separate hawls) |
-| `zakat_obligations` | hawl_id, due_on, amount, currency, madhhab, policy_version, state, snapshot_id | **Immutable amount** after finalization (C5, C11) |
-| `zakat_snapshots` | obligation_id, inputs (jsonb: pool lines, ownership %, classifications, debts), prices (jsonb: pair, value, as_of, source, fetched_at), nisab, result, checksum | Memento |
-| `zakat_payments` | user_id, amount, currency, paid_on, fx_quote_id, entry_id (nullable), intent (`for_due_obligation`/`advance`), idempotency_key (unique per user) | Recording only, no money movement |
-| `zakat_payment_allocations` | payment_id, obligation_id, amount | One payment can cover several obligations |
-| `zakat_adjustments` | obligation_id, kind (`arrears`, `overpayment`, `cancellation`), amount, reason, new_snapshot_id, created_by, accepted_at | Correction records; never edit an obligation in place |
-| `zakat_price_quotes` | kind (`fx`/`gold`/`silver`), base, quote, as_of (date), value, source, fetched_at, expires_at | FX can reuse `exchange_rates`; metals are new |
-| `zakat_saving_plans` | hawl_id, saved_amount (user-entered, not zakat), updated_at | Planning only (D8) |
+| `zakat_profiles` | user_id (unique), madhhab (`hanafi/maliki/shafii/hanbali`), hanafi_nisab_metal (`gold/silver`, Hanafi only), policy_version, enrolled_at, disabled_at | enrollments. **No price columns** (C10). |
+| `zakat_account_settings` | account_id, user_id (unique pair), category, share_percent (0–100), source (`user/subtype_map/default`), confirmed_at | classifications + ownership_shares (same key: account × user). Σ share_percent per account ≤ 100 (validation). |
+| `zakat_hawls` | profile_id, lot_key, madhhab, policy_version, started_on, started_on_hijri, due_on, state (`running/broken/due/finalized`), broken_on, break_reason, amount_due, currency, snapshot (jsonb), checksum, finalized_at, saved_amount, continued_from_id | hawls + obligations + snapshots + saving_plans (all one-to-one with a hawl). |
+| `zakat_ledger_entries` | hawl_id (null for an advance not yet allocated), user_id, kind (`payment/advance/arrears/overpayment/cancellation`), amount (signed), currency, paid_on, fx_rate_used, entry_id (nullable), group_key, idempotency_key, reason, accepted_at | payments + payment_allocations + adjustments (append-only). |
+| *(none)* | Gold and silver are stored as currencies `XAU` and `XAG` in Sure's `exchange_rates`; the quote used is copied into the hawl snapshot with source and fetch time | price_quotes |
+
+**How each requirement survives the merge**
+
+| Requirement | Where it lives now |
+|---|---|
+| Obligation fixed on the due date (C5, C11) | `zakat_hawls.amount_due` + `snapshot` written once by `FinalizeObligation`; read-only in the model once `finalized_at` is set; a DB trigger rejects updates to those columns. |
+| Explain every number (C12) | `snapshot` jsonb: pool lines, ownership %, classifications, debts, prices with source, nisab, policy version, citations. |
+| One payment covering several years | Split into several `zakat_ledger_entries` rows with the same `group_key`, oldest due hawl first. |
+| No duplicate payments | Unique index on (user_id, idempotency_key, hawl_id). |
+| Corrections never rewrite history | `arrears/overpayment/cancellation` rows with `reason` and `accepted_at`; pending until the user accepts. |
+| Remaining amount | `amount_due + Σ accepted adjustments − Σ payments` per hawl. |
+| Saved vs paid kept apart (D8) | `saved_amount` on the hawl is planning only; it never enters the ledger. |
+| Ownership share (D4) | `zakat_account_settings.share_percent`. |
+| Server-side prices with cache, fallback, hold (C10) | `exchange_rates` (XAU, XAG, FX) + Redis breaker; the snapshot keeps the exact quote. |
+| Madhhab change mid-hawl (user choice) | New hawl row with `continued_from_id` (continue) or a fresh `started_on` (restart); the old row keeps its madhhab. |
+| Monthly breakdown | Computed from Sure's `balances`; nothing extra stored. |
+
+**Trade-offs accepted.** `zakat_hawls` is wider and has empty columns while a hawl runs. Immutability is enforced by the model and a trigger instead of a separate table.
 
 ---
 
 ## 6. Core components
 
-### 6.1 Enrollment (opt-in)
-- `Zakat::Enrollment` — created by a short wizard: explain → choose madhhab → confirm. Until enrolled, the dashboard shows only the opt-in screen.
+### 6.1 Profile (opt-in)
+- `Zakat::Profile` (table `zakat_profiles`) — created by a short wizard: explain → choose madhhab → (Hanafi only) choose gold or silver for the paper-money nisab → confirm. Until enrolled, the dashboard shows only the opt-in screen.
 - Nav item can be hidden by a user preference for non-Muslim users (C1).
 
 ### 6.2 Madhhab policy engine
@@ -193,7 +201,9 @@ jewellery_worn:
   rule: exempt
   citation: { book: "Mukhtasar Tuhfat al-Muhtaj", ref: "1/445" }
 paper_money_nisab_metal:
-  rule: undocumented            # -> UNSUPPORTED until the team records an authority
+  rule: gold                    # team decision: gold for Maliki, Shafi'i, Hanbali
+  authority: team mufti consultations (see docs/zakat.md)
+# hanafi.yml: rule: user_choice  (gold | silver, stored in zakat_profiles.hanafi_nisab_metal)
 ```
 
 - `Zakat::Madhhab::Base` (Template Method) owns shared rules: lunar year, 2.5%, pure-metal basis where the madhhab requires it, rounding with `BigDecimal`.
@@ -221,7 +231,7 @@ flowchart LR
   F -- fail --> HOLD[HOLD: no final result<br/>schedule retry]
 ```
 
-- FX: wraps Sure's `ExchangeRate::Provided` (primary = configured provider, fallback = Frankfurter). Metals: new `:metal_prices` concept in `Provider::Registry` with a primary and an independent fallback.
+- FX: wraps Sure's `ExchangeRate::Provided` (primary = configured provider, fallback = Frankfurter). Metals: gold and silver are fetched as currencies `XAU` and `XAG` through the same exchange-rate providers and stored in `exchange_rates`, so they get the same cache and fallback. TTL is 24 hours. The quote used is copied into the hawl snapshot.
 - Historical dates use the **historical price for that date**; today's price is never substituted (C10, D9).
 - All prices are fetched server-side; controllers never accept price params.
 - Breaker state in Redis (pattern already used by `FALLBACK_DOWN_KEY`).
@@ -246,7 +256,7 @@ stateDiagram-v2
   Completed --> Running: next hawl starts on due date
 ```
 
-Per-madhhab hooks (from the matrix): Hanafi `ends_only` (breaks only on total loss); Shafi'i `whole_year`; Hanbali `whole_year_tolerant` (1–2 grain tolerance); Maliki rules marked undocumented → `UNSUPPORTED`.
+Per-madhhab hooks (from the matrix): Hanafi `ends_only` (breaks only on total loss); Shafi'i `whole_year`; Hanbali `whole_year_tolerant` (1–2 grain tolerance); Maliki rules from the Maliki supplement research (`docs/zakat-research/en/05-maliki-supplement.md`).
 
 **Acquired wealth.** Inflows are classified by Specifications using Sure data: `funds_movement`/`cc_payment`/`investment_contribution` → internal transfer (not new money); valuation changes on investments → derived profit; other inflows → independent income; unclear → `NEEDS_INPUT`. Hanafi joins independent income to the running hawl; Maliki/Shafi'i/Hanbali open a separate **lot** with its own hawl.
 
@@ -263,9 +273,9 @@ result.blockers     # [{kind: :unsupported/:needs_input/:price_hold, account:, r
 ```
 
 ### 6.9 Ledger (D7)
-- `FinalizeObligation` (Command): on the due date, build snapshot → compute amount → create obligation (`due`) inside a transaction, unique per hawl.
-- `RecordPayment` (Command): validates idempotency key, converts currency with a server quote on `paid_on`, allocates to obligations (oldest due first, or user-chosen), updates obligation state.
-- `remaining = obligation.amount − Σ allocations ± Σ accepted adjustments`.
+- `FinalizeObligation` (Command): on the due date, build snapshot → compute amount → write `amount_due`, `snapshot` and `finalized_at` on the hawl row inside a transaction; unique per hawl.
+- `RecordPayment` (Command): validates idempotency key, converts currency with a server quote on `paid_on`, allocates to finalized hawls **oldest due first** (team decision), splitting into ledger rows with one `group_key`; a payment before any due hawl is stored as `advance` and allocated when the next hawl is finalized.
+- `remaining = hawl.amount_due + Σ accepted adjustments − Σ payments`.
 - Early or extra payments follow the madhhab's documented rule; if undocumented, they stay unallocated credit and are shown as such (no automatic carry-over).
 
 ### 6.10 Explanation and planning (D8)
@@ -296,7 +306,7 @@ result.blockers     # [{kind: :unsupported/:needs_input/:price_hold, account:, r
 sequenceDiagram
   actor U as User
   participant UI as Zakat UI
-  participant E as Enrollment
+  participant E as Profile
   participant C as Classification chain
   U->>UI: open Zakat
   UI-->>U: explain feature (optional, opt-in)
@@ -360,7 +370,7 @@ sequenceDiagram
     RP-->>UI: return existing payment
   else new
     RP->>P: FX for paid_on (server-side)
-    RP->>L: payment + allocations
+    RP->>L: ledger rows (oldest due hawl first)
     L-->>UI: remaining per obligation
   end
 ```
@@ -379,7 +389,7 @@ sequenceDiagram
   J->>A: re-run for running hawl and finalized hawls in range
   A-->>J: running hawl: new expected (silently updated, it is an estimate)
   A-->>J: finalized hawl: recomputed amount differs from snapshot
-  J->>L: create Adjustment(pending, arrears/overpayment, new snapshot)
+  J->>L: ledger row kind arrears/overpayment (pending, reason + recomputed figures)
   L-->>U: "A past obligation may need correction" -> user reviews and accepts
 ```
 
@@ -388,7 +398,7 @@ Finalized obligations are **never** overwritten. Only an accepted adjustment cha
 ### 8.6 Changing madhhab
 - Allowed from settings with a confirmation.
 - Finalized obligations keep their original madhhab and snapshot.
-- The running hawl is re-evaluated under the new policy from the change date (policy for mid-hawl switches to be confirmed by the team).
+- Mid-hawl change is the user's choice (team decision): **continue** the running hawl under the new madhhab (new row with `continued_from_id`, same start date) or **restart** a new hawl from the change date. The choice and date are recorded.
 
 ### 8.7 Price outage during demo
 - Primary down → last valid cached quote used (within TTL), source shown.
@@ -401,7 +411,7 @@ Finalized obligations are **never** overwritten. Only an accepted adjustment cha
 - All queries scoped through `Current.family` and the user's ownership shares; zakat records belong to a user, not the family.
 - Classification and ownership edits require `Account.writable_by(user)` for the account owner; members can only set their own share.
 - No price, rate, nisab or amount is accepted from the client; only user facts (madhhab, ownership %, withdrawability, jewellery use, payments).
-- Payments: idempotency key + DB unique index; finalization guarded by unique index on `zakat_obligations.hawl_id` and sidekiq-unique-jobs.
+- Payments: idempotency key + DB unique index; finalization guarded by the hawl row's state transition (`due → finalized`, row lock) and sidekiq-unique-jobs.
 - All money math in `BigDecimal`; amounts stored as `decimal(19,4)`.
 
 ---
@@ -429,8 +439,8 @@ Finalized obligations are **never** overwritten. Only an accepted adjustment cha
 | `Zakat::HawlTracker` | Refactor into the hawl engine with per-madhhab rule hooks and lots. |
 | `Zakat::WealthSeries` (SQL daily series) | Keep as the pool builder core; add ownership share and classification inputs. |
 | `Zakat::Treatment` | Replace with classification categories + madhhab rule decisions. |
-| `Zakat::Profile` (with user-entered metal prices) | Replace with `Zakat::Enrollment`; **remove price fields** (C10). |
-| `Zakat::AccountSetting` | Becomes `zakat_account_classifications`. |
+| `Zakat::Profile` (with user-entered metal prices) | Keep the table; add madhhab, hanafi_nisab_metal, policy_version; **remove price fields** (C10). |
+| `Zakat::AccountSetting` | Keep the table; add category, share_percent, source, confirmed_at. |
 | `Zakat::Assessment` | Becomes the pipeline facade with result statuses. |
 | `Zakat::Source` | Fed from the ruling-matrix citations in the policy YAML. |
 | Page partials | Keep structure; add status banners, blockers, ledger and planner views. |
@@ -442,7 +452,7 @@ Finalized obligations are **never** overwritten. Only an accepted adjustment cha
 Ordered so a working, honest version exists at every step.
 
 1. **Boot and green tests** on the current branch.
-2. **Enrollment + madhhab policies (YAML) + Decision/UNSUPPORTED** — replaces profile; Hanafi, Shafi'i and Hanbali rules from the matrix; Maliki cells mostly `UNSUPPORTED`.
+2. **Profile (opt-in) + madhhab policies (YAML) + Decision/UNSUPPORTED** — all four madhhabs from the matrix and the Maliki supplement.
 3. **Price resolver** — FX via existing providers with TTL/hold; metal provider + cache; remove client prices.
 4. **Classification chain + ownership shares + NEEDS_INPUT cards.**
 5. **Hawl engine per madhhab** on the existing daily pool (lots for separate hawls).
@@ -455,11 +465,16 @@ Demo-critical path: steps 1–3, 5, 6 and the explanation in 8.
 
 ---
 
-## 13. Open decisions for the team
+## 13. Team decisions (recorded 2026-12-04)
 
-1. **Metal for the paper-money nisab** per madhhab — no classical text; record the authority (e.g., MWL Fiqh Academy "lower of two nisabs") or keep `UNSUPPORTED`.
-2. **Metal price provider** (primary and fallback) and **TTL** values.
-3. **Materiality threshold** definition for `partial` vs blocked.
-4. **Mid-hawl madhhab change** policy.
-5. **Payment allocation order** (oldest-first vs user choice) and handling of unallocated credit per madhhab.
-6. **Mufti consultations** — names and dates to record in `docs/zakat.md`.
+1. **Paper-money nisab metal:** gold for Maliki, Shafi'i and Hanbali; Hanafi users choose gold or silver at opt-in.
+2. **Metal prices:** XAU/XAG through the existing exchange-rate providers; TTL 24 hours; hold if primary, cache and fallback all fail.
+3. **Mid-hawl madhhab change:** the user chooses to continue the running hawl or restart.
+4. **Payment allocation:** oldest due hawl first; payments before a due hawl are advances.
+5. **Maliki:** no cell may stay `UNSUPPORTED`. Documented rules come from the Maliki supplement (`docs/zakat-research/en/05-maliki-supplement.md`); where Maliki sources disagree or are silent, the **prevailing Maliki view** is adopted and labelled as such in explanations.
+8. **Payment in another currency:** the obligation is fixed on the due date; only the payment is converted, at the payment-day rate.
+9. **Jewellery:** not tracked by Sure, so outside the engine; documented as a limit.
+6. **Schema:** simplified to four tables (section 5) with no loss of requirements.
+7. **Mufti consultations:** names and dates to be recorded in `docs/zakat.md`.
+
+Still open: materiality threshold for `partial`.
