@@ -1,0 +1,15 @@
+<%# locals: (assessment:) %>
+<% review_count = assessment.accounts_needing_review.size %>
+<% missing_rate = assessment.accounts_missing_rate %>
+
+<% if Current.family.syncing? %>
+  <%= render DS::Alert.new(variant: :info, message: t("zakat.show.warnings.syncing")) %>
+<% end %>
+
+<% if review_count.positive? %>
+  <%= render DS::Alert.new(variant: :warning, message: t("zakat.show.warnings.review", count: review_count)) %>
+<% end %>
+
+<% if missing_rate.any? %>
+  <%= render DS::Alert.new(variant: :warning, message: t("zakat.show.warnings.missing_rate", accounts: missing_rate.map(&:name).to_sentence)) %>
+<% end %>

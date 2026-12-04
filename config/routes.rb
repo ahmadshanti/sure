@@ -501,6 +501,12 @@ Rails.application.routes.draw do
   # Hub page fronting budgets + goals under a single "Plan" nav entry.
   resource :plan, only: :show
 
+  resource :zakat, only: :show, controller: "zakat"
+  namespace :zakat do
+    resource :profile, only: %i[edit update]
+    resources :account_settings, only: :update
+  end
+
   # Family-wide investment hub, built on the Reports section framework.
   resource :portfolio, only: :show do
     patch :update_preferences

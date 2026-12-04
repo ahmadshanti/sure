@@ -1,0 +1,22 @@
+<%# locals: (account:, setting:) %>
+<%= styled_form_with model: setting,
+                     scope: :zakat_account_setting,
+                     url: zakat_account_setting_path(account),
+                     method: :patch,
+                     class: "space-y-3 pt-2" do |f| %>
+  <%= f.select :treatment, zakat_treatment_options(account), { label: t("zakat.account_setting_form.treatment") } %>
+
+  <% if account.classification == "asset" %>
+    <%= f.number_field :zakatable_percent,
+                       label: t("zakat.account_setting_form.percent"),
+                       help_text: t("zakat.account_setting_form.percent_hint"),
+                       min: 0, max: 100, step: "0.01" %>
+  <% else %>
+    <%= f.number_field :monthly_instalment,
+                       label: t("zakat.account_setting_form.instalment", currency: account.currency),
+                       help_text: t("zakat.account_setting_form.instalment_hint"),
+                       min: 0, step: "0.01" %>
+  <% end %>
+
+  <%= f.submit t("zakat.account_setting_form.save") %>
+<% end %>
