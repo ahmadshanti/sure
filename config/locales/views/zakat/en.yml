@@ -153,7 +153,7 @@ en:
         hawl: "Hawl: %{method}"
         hijri: Hijri dates use the tabular calendar and can differ by a day or two from your local moon-sighting calendar.
         disclaimer: This is an estimate to help you prepare. For your own situation, ask a scholar you trust.
-        docs: Read the full rules, sources and limits
+        docs: The full rules, sources, assumptions and limits are in docs/zakat.md.
     account_setting_form:
       treatment: Rule
       percent: Share counted (%)

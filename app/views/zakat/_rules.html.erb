@@ -14,5 +14,5 @@
     <%= safe_join(Zakat::Source.for(%w[hawl_hadith nisab_silver nisab_gold aaoifi_35 hawl_methods nzf_fluctuations solar_rate]).map { |source| link_to(source.title, source.url, target: "_blank", rel: "noopener noreferrer", class: "text-link underline") }, "; ") %>
   </p>
   <p class="text-xs text-secondary"><%= t("zakat.show.rules.disclaimer") %></p>
-  <%= link_to t("zakat.show.rules.docs"), "https://github.com/we-promise/sure/blob/main/docs/zakat.md", target: "_blank", rel: "noopener noreferrer", class: "text-sm text-link underline" %>
+  <p class="text-xs text-secondary"><%= t("zakat.show.rules.docs") %></p>
 <% end %>
