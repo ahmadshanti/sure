@@ -28,7 +28,8 @@ Non-negotiable product rules (team decisions):
 - Lunar (Hijri) year only. Rate 2.5%.
 - Paper-money nisab metal: gold for Maliki, Shafi'i, Hanbali; Hanafi users choose gold or silver (zakat_profiles.hanafi_nisab_metal).
 - No fiqh assumptions. Every ruling comes from config/zakat/policies/v1/<madhhab>.yml, which is copied from docs/zakat-research/en/04-madhhab-ruling-matrix.md and docs/zakat-research/en/05-maliki-supplement.md. A rule that is missing or marked unsupported produces an UNSUPPORTED decision; never invent a default.
-- For Maliki, where sources disagree the prevailing Maliki view is adopted (status: adopted) and the UI labels it as such.
+- In every madhhab, where the sources disagree or a cell is not documented, the prevailing view of that madhhab is adopted (status: adopted, with the basis written in citation) and the UI labels it "adopted by the team as the prevailing <madhhab> view".
+- New money that gets its own hawl (separate lots): spending reduces the OLDEST lot first.
 - Prices (FX, gold XAU, silver XAG) come only from the server. Controllers never accept a price, rate, nisab or amount from the client.
 - The obligation is fixed on the due date and never rewritten. Later changes become ledger corrections (arrears / overpayment) that the user accepts.
 - Payments are allocated to the oldest due hawl first. A payment in another currency is converted at the payment-day rate; the obligation stays fixed.
@@ -90,7 +91,7 @@ Read: docs/zakat-architecture.md sections 4 and 6.2; docs/zakat-research/en/04-m
 Create:
 - config/zakat/policies/v1/{hanafi,maliki,shafii,hanbali}.yml
   * maliki.yml: copy the YAML block from 05-maliki-supplement.md as is.
-  * The other three: one entry per ruling the engine needs, copied from the matrix cell for that madhhab, each with rule, citation {book, ref, url if any} and status (documented | adopted | unsupported). A matrix cell marked NOT DOCUMENTED or CONFLICT becomes status: unsupported with no rule. Do not fill gaps yourself.
+  * The other three: one entry per ruling the engine needs, copied from the matrix cell for that madhhab, each with rule, citation {book, ref, url if any} and status (documented | adopted). A matrix cell marked NOT DOCUMENTED or CONFLICT gets the prevailing view of that madhhab (team rule): take it from the matrix's own text for that cell (secondary compendia, contemporary bodies of that madhhab, or the majority position it reports), set status: adopted and write the basis in citation. If the matrix gives nothing at all to base it on, STOP and list the cell for the team instead of choosing.
   * Required keys in every file (same names in all four): rate, calendar, nisab.gold_grams, nisab.silver_grams, nisab.paper_money_metal, combine.gold_silver, combine.cash_with_metals, combine.trade_goods_with_cash, hawl.nisab_persistence, hawl.break_on, hawl.acquired_wealth, hawl.profit_joins_principal, debts.owed_by_payer, debts.deferred, debts.offset_with_non_zakatable_assets, assets.personal_use, assets.rental_property, assets.rent_income, assets.investment_holding, assets.retirement_locked, assets.retirement_withdrawable, assets.crypto, assets.trade_goods_valuation, payment.early_payment_limit, payment.overpayment_carry_forward, arrears.prior_zakat_reduces_later_base, loss_after_due.
   * Team values: rate 0.025 and calendar lunar everywhere; paper_money_metal gold (maliki, shafii, hanbali) and user_choice (hanafi).
 - app/models/zakat/decision.rb: immutable value object (Data.define) with rule_key, status (:applied, :not_applicable, :unsupported, :adopted), value, citation; predicates supported?, adopted?.
@@ -103,11 +104,11 @@ Tests (test/models/zakat/madhhab/policy_test.rb, test/models/zakat/policy_files_
 3. rate = 0.025 and calendar = lunar in all four.
 4. paper_money_metal: gold for maliki/shafii/hanbali; user_choice for hanafi; Policy#nisab_grams gives 595 for a Hanafi silver profile and 85 otherwise.
 5. A missing key returns an unsupported Decision, never nil and never a default value.
-6. maliki.yml has no status: unsupported entries (team rule); out_of_scope items are listed separately.
+6. No policy file has status: unsupported entries (team rule: prevailing view); out_of_scope items are listed separately.
 7. Unknown madhhab raises.
 8. Cross-check against the matrix: combine.gold_silver is by_parts for maliki and the matrix value for the others (assert the exact values you copied, with the matrix row in a comment).
 
-Report: the list of keys that ended up unsupported for hanafi, shafii and hanbali. The team must decide those; do not decide them.
+Report: every entry you set to adopted for hanafi, shafii and hanbali, with the basis you used, so the team can review them.
 ```
 
 ---
@@ -163,7 +164,7 @@ HawlEngine.new(profile:, pool:).run -> updates zakat_hawls rows (running/broken/
 - Persistence per hawl.nisab_persistence: ends_only (Hanafi: breaks only when the pool reaches 0), whole_year (breaks on any day below nisab), whole_year_tolerant (Hanbali: tolerance as written in the policy).
 - Due: Hijri anniversary; state due if pool >= nisab on that date, else broken.
 - acquired_wealth = separate_lot: inflows that are not internal transfers start their own lot (lot_key = inflow date) with its own hawl; profit_joins_principal keeps investment valuation gains in the principal's lot. Internal transfers = Transaction kinds funds_movement, cc_payment, loan_payment, investment_contribution.
-- If the policy lacks a rule the engine needs for a lot (for example the order in which spending reduces lots), STOP and ask the team; do not choose one.
+- Spending reduces the OLDEST lot first (team decision). If the policy lacks any other rule the engine needs for a lot, STOP and ask the team; do not choose one.
 - History shorter than the hawl: if the first recorded day is already >= nisab, mark NEEDS_INPUT ("when did you first reach the nisab?"); never assume the first recorded day.
 - Running the engine twice gives the same rows (idempotent). It never touches finalized hawls.
 

@@ -474,6 +474,8 @@ Demo-critical path: steps 1–3, 5, 6 and the explanation in 8.
 5. **Maliki:** no cell may stay `UNSUPPORTED`. Documented rules come from the Maliki supplement (`docs/zakat-research/en/05-maliki-supplement.md`); where Maliki sources disagree or are silent, the **prevailing Maliki view** is adopted and labelled as such in explanations.
 8. **Payment in another currency:** the obligation is fixed on the due date; only the payment is converted, at the payment-day rate.
 9. **Jewellery:** not tracked by Sure, so outside the engine; documented as a limit.
+10. **Prevailing view in every madhhab:** where Hanafi, Shafi'i or Hanbali sources disagree or a cell is not documented, the prevailing view of that madhhab is adopted and labelled (decided 2026-12-05).
+11. **Separate lots:** when new money has its own hawl, spending reduces the oldest lot first.
 6. **Schema:** simplified to four tables (section 5) with no loss of requirements.
 7. **Mufti consultations:** names and dates to be recorded in `docs/zakat.md`.
 
