@@ -37,14 +37,18 @@ Non-negotiable product rules (team decisions):
 
 How to work:
 1. Read the listed files. Summarize in 5 lines what you will change before editing.
-2. Write the tests in the step FIRST and run them to see them fail for the right reason.
-3. Implement the smallest code that makes them pass. Keep business logic in models/POROs under app/models/zakat/; thin controllers.
+2. Strict TDD, one test case at a time (red -> green -> refactor):
+   a. RED: write ONE test from the step's list. Run it. Paste the failure line in your notes. It must fail because the behaviour is missing (NameError/NoMethodError/assertion), not because of a typo or fixture error.
+   b. GREEN: write the smallest code that makes that test pass. Run it.
+   c. REFACTOR: clean up with all tests of the step still green.
+   d. Repeat for the next test case. Do not write production code that no failing test asked for.
+3. Keep business logic in models/POROs under app/models/zakat/; thin controllers.
 4. Run the step's tests: bin/rails test <files>
 5. Run the full suite: bin/rails test. Every test that passed before this step must still pass. If an older zakat test fails only because this step deliberately replaces the code it tests, delete or rewrite that test and say so in the report. Never weaken or skip an unrelated test.
 6. Run bin/rubocop on touched Ruby files (and bundle exec erb_lint on touched ERB). Fix offenses.
 7. Do not run migrations automatically, start the server or touch credentials (AGENTS.md). If a migration is needed, write it and tell me the command.
 8. Commit with an imperative subject <= 72 chars.
-9. Report: files changed, tests added (names), full-suite result (counts), anything left UNSUPPORTED, and any question for the team. If a ruling you need is not in the policy files, STOP and ask instead of choosing one.
+9. Report: the red->green log (test name, failure seen, then pass), files changed, tests added (names), full-suite result (counts), anything left UNSUPPORTED, and any question for the team. If a ruling you need is not in the policy files, STOP and ask instead of choosing one.
 ```
 
 ---
