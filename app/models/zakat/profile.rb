@@ -1,60 +1,47 @@
-# A user's zakat choices: which metal sets the nisab, today's metal prices,
-# which ruling decides whether a dip below the nisab ends the year, and
-# whether the year is lunar or solar. Zakat is owed by a person, so the
-# profile belongs to a user rather than to the family.
+# A user's opt-in to zakat and the madhhab whose rulings apply. Zakat is owed
+# by a person, so the profile belongs to a user rather than to the family.
+# There are no prices here: gold and silver are priced on the server.
 class Zakat::Profile < ApplicationRecord
   belongs_to :user
+  has_many :hawls, class_name: "Zakat::Hawl", foreign_key: :profile_id, inverse_of: :profile, dependent: :destroy
 
-  validates :nisab_standard, inclusion: { in: Zakat::NISAB_STANDARDS }
-  validates :hawl_method, inclusion: { in: Zakat::HAWL_METHODS }
-  validates :calendar, inclusion: { in: Zakat::CALENDARS }
-  validates :gold_price_per_gram, :silver_price_per_gram,
-            numericality: { greater_than: 0 }, allow_nil: true
-  validates :price_currency, presence: true
-  validate :selected_metal_has_price
+  validates :madhhab, inclusion: { in: Zakat::MADHHABS }
+  validates :hanafi_nisab_metal, inclusion: { in: Zakat::NISAB_METALS }, if: :hanafi?
+  validates :hanafi_nisab_metal, absence: true, unless: :hanafi?
+  validates :policy_version, :enrolled_at, presence: true
+
+  scope :active, -> { where(disabled_at: nil) }
+
+  before_validation :default_enrolled_at
 
   def self.for(user)
-    find_or_initialize_by(user: user) do |profile|
-      profile.price_currency = user.family.primary_currency_code
-    end
+    find_or_initialize_by(user: user)
+  end
+
+  def enrolled?
+    persisted? && disabled_at.nil?
+  end
+
+  def hanafi?
+    madhhab == "hanafi"
+  end
+
+  # Team decision: gold sets the nisab for cash in every school; Hanafi users
+  # choose gold or silver when they opt in.
+  def nisab_metal
+    hanafi? ? hanafi_nisab_metal : "gold"
   end
 
   def nisab_grams
-    nisab_standard == "silver" ? Zakat::SILVER_NISAB_GRAMS : Zakat::GOLD_NISAB_GRAMS
-  end
-
-  def price_per_gram
-    nisab_standard == "silver" ? silver_price_per_gram : gold_price_per_gram
-  end
-
-  def ready?
-    persisted? && price_per_gram.present?
-  end
-
-  # The nisab in the price currency.
-  def nisab_money
-    return nil if price_per_gram.blank?
-
-    Money.new(nisab_grams * price_per_gram, price_currency)
-  end
-
-  def rate
-    calendar == "solar" ? Zakat::SOLAR_RATE : Zakat::LUNAR_RATE
+    nisab_metal == "silver" ? Zakat::SILVER_NISAB_GRAMS : Zakat::GOLD_NISAB_GRAMS
   end
 
   def due_date_for(start_date)
-    if calendar == "solar"
-      start_date.next_year
-    else
-      Zakat::HijriDate.from_date(start_date).next_year.to_date
-    end
+    Zakat::HijriDate.from_date(start_date).next_year.to_date
   end
 
   private
-    def selected_metal_has_price
-      return if price_per_gram.present?
-
-      attribute = nisab_standard == "silver" ? :silver_price_per_gram : :gold_price_per_gram
-      errors.add(attribute, :blank)
+    def default_enrolled_at
+      self.enrolled_at ||= Time.current
     end
 end

@@ -1,64 +1,114 @@
-# The zakat treatment a user chose for one account. Accounts without a row use
-# Zakat::AccountSetting.default_for, and the page asks the user to review the
-# defaults that depend on intent (a house to live in or to sell, shares to
-# trade or to keep).
+# How one user's zakat treats one account: the zakat category of the money in
+# it and the share of it the user owns. Sure has no ownership percentages, so
+# the owner starts at 100% and anyone the account is shared with must state
+# their share before it counts (docs/zakat-architecture.md, D4).
+#
+# A setting that has not been saved is a proposal from Zakat::AccountSetting.for
+# and is never treated as the user's answer.
 class Zakat::AccountSetting < ApplicationRecord
   belongs_to :account
+  belongs_to :user
 
-  validates :treatment, inclusion: { in: Zakat::Treatment::KEYS }
-  validates :account_id, uniqueness: true
-  validates :zakatable_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
-  validates :monthly_instalment, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
-  validate :treatment_matches_classification
+  CATEGORIES = %w[
+    cash crypto gold silver trade_goods
+    investment_trading investment_holding
+    retirement_withdrawable retirement_locked
+    personal_use rental_property debt excluded
+  ].freeze
 
-  # Types whose default rarely needs a second look.
-  SETTLED_TYPES = %w[Depository Crypto CreditCard].freeze
+  # Categories that need the user's intent before they count.
+  INTENT_DEPENDENT = %w[investment_trading investment_holding retirement_withdrawable retirement_locked
+                        personal_use rental_property trade_goods].freeze
 
-  RETIREMENT_TAX_TREATMENTS = %i[tax_deferred tax_exempt tax_advantaged].freeze
+  LIABILITY_TYPES = %w[CreditCard Loan OtherLiability].freeze
 
-  def self.default_treatment_key(account)
+  # Investment subtypes that are pension wrappers. Whether the money can be
+  # withdrawn is always asked; the tax wrapper is never used to decide it.
+  RETIREMENT_SUBTYPES = %w[
+    401k roth_401k 403b 457b tsp ira roth_ira sep_ira simple_ira sipp workplace_pension_uk
+    rrsp dpsp prpp lira rrif lif lrif prif rlif
+  ].freeze
+
+  validates :category, inclusion: { in: CATEGORIES }
+  validates :source, inclusion: { in: %w[user subtype_map default] }
+  validates :share_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
+  validates :user_id, uniqueness: { scope: :account_id }
+  validate :category_matches_account_side
+  validate :shares_do_not_exceed_whole_account
+
+  scope :confirmed, -> { where.not(confirmed_at: nil) }
+
+  # The saved setting, or a proposal the user has not confirmed yet.
+  def self.for(account, user)
+    find_by(account: account, user: user) || propose(account, user)
+  end
+
+  def self.propose(account, user)
+    category, source = proposed_category(account)
+    new(account: account, user: user, category: category, source: source,
+        share_percent: account.owned_by?(user) ? 100 : nil)
+  end
+
+  def self.proposed_category(account)
+    subtype = account.accountable.try(:subtype).to_s
+
     case account.accountable_type
-    when "Depository" then "cash"
-    when "Crypto" then "crypto"
-    when "Investment" then retirement?(account) ? "retirement" : "trading_shares"
-    when "Property", "Vehicle", "OtherAsset" then "personal_use"
-    when "CreditCard", "OtherLiability" then "deduct_full"
-    when "Loan" then "deduct_twelve_months"
-    else "excluded"
+    when "Depository" then [ "cash", "default" ]
+    when "Crypto" then [ "crypto", "default" ]
+    when "Investment"
+      if subtype == "gold" then [ "gold", "subtype_map" ]
+      elsif RETIREMENT_SUBTYPES.include?(subtype) then [ "retirement_locked", "subtype_map" ]
+      else [ "investment_trading", "default" ]
+      end
+    when "Property"
+      subtype == "investment_property" ? [ "rental_property", "subtype_map" ] : [ "personal_use", "default" ]
+    when "Vehicle" then [ "personal_use", "default" ]
+    when *LIABILITY_TYPES then [ "debt", "default" ]
+    else [ "excluded", "default" ]
     end
   end
 
-  def self.default_for(account)
-    new(account: account, treatment: default_treatment_key(account))
+  def confirmed?
+    persisted? && confirmed_at.present?
   end
 
-  def self.retirement?(account)
-    accountable = account.accountable
-    accountable.respond_to?(:tax_treatment) && RETIREMENT_TAX_TREATMENTS.include?(accountable.tax_treatment)
+  def owner?
+    account.owned_by?(user)
   end
 
-  def to_treatment
-    Zakat::Treatment.new(treatment, percent: zakatable_percent, monthly_instalment: instalment_amount)
+  def liability?
+    LIABILITY_TYPES.include?(account.accountable_type)
   end
 
-  # The instalment the user entered, else the loan's contracted payment.
-  def instalment_amount
-    return monthly_instalment if monthly_instalment.present?
-    return nil unless account&.accountable.is_a?(Loan)
+  # A question the page must ask before this account can count: the user's
+  # share of an account shared with them, or the intent behind an account
+  # whose category depends on it.
+  def needs_input?
+    return false if confirmed?
+    return true if share_percent.nil?
 
-    account.accountable.monthly_payment&.amount
+    INTENT_DEPENDENT.include?(category)
   end
 
-  # A default the user has not confirmed and that depends on their intent.
-  def needs_review?
-    new_record? && !SETTLED_TYPES.include?(account.accountable_type)
+  def share_fraction
+    (share_percent || 0).to_d / 100
   end
 
   private
-    def treatment_matches_classification
-      return if account.nil? || treatment.blank?
-      return if Zakat::Treatment.keys_for(account.classification).include?(treatment)
+    def category_matches_account_side
+      return if account.nil? || category.blank?
 
-      errors.add(:treatment, :inclusion)
+      if liability?
+        errors.add(:category, :inclusion) unless %w[debt excluded].include?(category)
+      elsif category == "debt"
+        errors.add(:category, :inclusion)
+      end
+    end
+
+    def shares_do_not_exceed_whole_account
+      return if account_id.nil? || share_percent.nil?
+
+      others = self.class.where(account_id: account_id).where.not(id: id).sum(:share_percent)
+      errors.add(:share_percent, :less_than_or_equal_to, count: 100 - others) if others + share_percent > 100
     end
 end

@@ -1,0 +1,61 @@
+# An append-only record against a hawl's obligation:
+#
+# - payment: money the user paid toward a finalized hawl (accepted at once)
+# - advance: money paid before any hawl was due; it has no hawl yet and is
+#   applied when the next hawl is finalized
+# - arrears / overpayment: a correction proposed when back-dated data changes a
+#   finalized hawl; it only counts once the user accepts it
+# - cancellation: the user declares the wealth was lost after the due date
+#   without negligence (Maliki and others); it also needs acceptance
+#
+# Rows are never edited. The only allowed change is accepting a correction.
+class Zakat::LedgerEntry < ApplicationRecord
+  belongs_to :user
+  belongs_to :hawl, class_name: "Zakat::Hawl", optional: true, inverse_of: :ledger_entries
+  belongs_to :entry, optional: true
+
+  KINDS = %w[payment advance arrears overpayment cancellation].freeze
+  CORRECTIONS = %w[arrears overpayment cancellation].freeze
+
+  validates :kind, inclusion: { in: KINDS }
+  validates :amount, numericality: { greater_than: 0 }
+  validates :currency, :paid_on, :group_key, :idempotency_key, presence: true
+  validates :hawl, presence: true, unless: :advance?
+  validates :reason, presence: true, if: :correction?
+  validate :hawl_is_finalized, on: :create, unless: :advance?
+  validate :only_acceptance_changes, on: :update
+
+  before_validation :default_group_key, on: :create
+
+  scope :accepted, -> { where.not(accepted_at: nil) }
+  scope :pending, -> { where(accepted_at: nil) }
+
+  def advance?
+    kind == "advance"
+  end
+
+  def correction?
+    CORRECTIONS.include?(kind)
+  end
+
+  def accept!
+    update!(accepted_at: Time.current)
+  end
+
+  private
+    def default_group_key
+      self.group_key ||= SecureRandom.uuid
+    end
+
+    def hawl_is_finalized
+      return if hawl.nil? || hawl.finalized?
+
+      errors.add(:hawl, "must be finalized before payments or corrections are recorded")
+    end
+
+    def only_acceptance_changes
+      return if (changes.keys - %w[accepted_at updated_at]).empty?
+
+      errors.add(:base, "ledger entries are append-only")
+    end
+end

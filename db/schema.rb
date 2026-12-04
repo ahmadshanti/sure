@@ -3174,29 +3174,89 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
 
   create_table "zakat_account_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "account_id", null: false
+    t.string "category", null: false
+    t.datetime "confirmed_at"
     t.datetime "created_at", null: false
-    t.decimal "monthly_instalment", precision: 19, scale: 4
-    t.string "treatment", null: false
+    t.decimal "share_percent", precision: 7, scale: 4, default: "100.0", null: false
+    t.string "source", default: "user", null: false
     t.datetime "updated_at", null: false
-    t.decimal "zakatable_percent", precision: 7, scale: 4
-    t.index ["account_id"], name: "index_zakat_account_settings_on_account_id", unique: true
-    t.check_constraint "zakatable_percent IS NULL OR zakatable_percent >= 0::numeric AND zakatable_percent <= 100::numeric", name: "zakat_account_settings_percent_range"
+    t.uuid "user_id", null: false
+    t.index ["account_id", "user_id"], name: "index_zakat_account_settings_on_account_id_and_user_id", unique: true
+    t.index ["account_id"], name: "index_zakat_account_settings_on_account_id"
+    t.index ["user_id"], name: "index_zakat_account_settings_on_user_id"
+    t.check_constraint "share_percent >= 0::numeric AND share_percent <= 100::numeric", name: "zakat_account_settings_share_range"
+    t.check_constraint "source::text = ANY (ARRAY['user'::character varying::text, 'subtype_map'::character varying::text, 'default'::character varying::text])", name: "zakat_account_settings_source_known"
+  end
+
+  create_table "zakat_hawls", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.decimal "amount_due", precision: 19, scale: 4
+    t.string "break_reason"
+    t.date "broken_on"
+    t.string "checksum"
+    t.uuid "continued_from_id"
+    t.datetime "created_at", null: false
+    t.string "currency"
+    t.date "due_on", null: false
+    t.datetime "finalized_at"
+    t.string "lot_key", default: "main", null: false
+    t.string "madhhab", null: false
+    t.string "policy_version", null: false
+    t.uuid "profile_id", null: false
+    t.decimal "saved_amount", precision: 19, scale: 4, default: "0.0", null: false
+    t.jsonb "snapshot"
+    t.date "started_on", null: false
+    t.string "started_on_hijri", null: false
+    t.string "state", default: "running", null: false
+    t.datetime "updated_at", null: false
+    t.index ["continued_from_id"], name: "index_zakat_hawls_on_continued_from_id"
+    t.index ["profile_id", "lot_key", "started_on"], name: "index_zakat_hawls_on_profile_id_and_lot_key_and_started_on", unique: true
+    t.index ["profile_id"], name: "index_zakat_hawls_on_profile_id"
+    t.index ["state", "due_on"], name: "index_zakat_hawls_on_state_and_due_on"
+    t.check_constraint "amount_due IS NULL OR amount_due >= 0::numeric", name: "zakat_hawls_amount_due_not_negative"
+    t.check_constraint "madhhab::text = ANY (ARRAY['hanafi'::character varying::text, 'maliki'::character varying::text, 'shafii'::character varying::text, 'hanbali'::character varying::text])", name: "zakat_hawls_madhhab_known"
+    t.check_constraint "saved_amount >= 0::numeric", name: "zakat_hawls_saved_amount_not_negative"
+    t.check_constraint "state::text <> 'finalized'::text OR amount_due IS NOT NULL AND currency IS NOT NULL AND snapshot IS NOT NULL AND finalized_at IS NOT NULL", name: "zakat_hawls_finalized_has_obligation"
+    t.check_constraint "state::text = ANY (ARRAY['running'::character varying::text, 'broken'::character varying::text, 'due'::character varying::text, 'finalized'::character varying::text])", name: "zakat_hawls_state_known"
+  end
+
+  create_table "zakat_ledger_entries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "accepted_at"
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.decimal "amount_in_hawl_currency", precision: 19, scale: 4
+    t.datetime "created_at", null: false
+    t.string "currency", null: false
+    t.uuid "entry_id"
+    t.decimal "fx_rate_used", precision: 24, scale: 10
+    t.uuid "group_key", null: false
+    t.uuid "hawl_id"
+    t.string "idempotency_key", null: false
+    t.string "kind", null: false
+    t.date "paid_on", null: false
+    t.text "reason"
+    t.datetime "updated_at", null: false
+    t.uuid "user_id", null: false
+    t.index ["entry_id"], name: "index_zakat_ledger_entries_on_entry_id"
+    t.index ["group_key"], name: "index_zakat_ledger_entries_on_group_key"
+    t.index ["hawl_id"], name: "index_zakat_ledger_entries_on_hawl_id"
+    t.index ["user_id", "idempotency_key", "hawl_id"], name: "index_zakat_ledger_entries_idempotency", unique: true, nulls_not_distinct: true
+    t.index ["user_id"], name: "index_zakat_ledger_entries_on_user_id"
+    t.check_constraint "amount > 0::numeric", name: "zakat_ledger_entries_amount_positive"
+    t.check_constraint "kind::text = 'advance'::text OR hawl_id IS NOT NULL", name: "zakat_ledger_entries_hawl_required"
+    t.check_constraint "kind::text = ANY (ARRAY['payment'::character varying::text, 'advance'::character varying::text, 'arrears'::character varying::text, 'overpayment'::character varying::text, 'cancellation'::character varying::text])", name: "zakat_ledger_entries_kind_known"
   end
 
   create_table "zakat_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "calendar", default: "lunar", null: false
     t.datetime "created_at", null: false
-    t.decimal "gold_price_per_gram", precision: 19, scale: 4
-    t.string "hawl_method", default: "hanafi", null: false
-    t.string "nisab_standard", default: "gold", null: false
-    t.string "price_currency", null: false
-    t.decimal "silver_price_per_gram", precision: 19, scale: 4
+    t.datetime "disabled_at"
+    t.datetime "enrolled_at", null: false
+    t.string "hanafi_nisab_metal"
+    t.string "madhhab", null: false
+    t.string "policy_version", default: "v1", null: false
     t.datetime "updated_at", null: false
     t.uuid "user_id", null: false
     t.index ["user_id"], name: "index_zakat_profiles_on_user_id", unique: true
-    t.check_constraint "calendar::text = ANY (ARRAY['lunar'::character varying::text, 'solar'::character varying::text])", name: "zakat_profiles_calendar_known"
-    t.check_constraint "hawl_method::text = ANY (ARRAY['hanafi'::character varying::text, 'majority'::character varying::text])", name: "zakat_profiles_hawl_method_known"
-    t.check_constraint "nisab_standard::text = ANY (ARRAY['gold'::character varying::text, 'silver'::character varying::text])", name: "zakat_profiles_nisab_standard_known"
+    t.check_constraint "madhhab::text = 'hanafi'::text AND (hanafi_nisab_metal::text = ANY (ARRAY['gold'::character varying::text, 'silver'::character varying::text])) OR madhhab::text <> 'hanafi'::text AND hanafi_nisab_metal IS NULL", name: "zakat_profiles_hanafi_metal_only_for_hanafi"
+    t.check_constraint "madhhab::text = ANY (ARRAY['hanafi'::character varying::text, 'maliki'::character varying::text, 'shafii'::character varying::text, 'hanbali'::character varying::text])", name: "zakat_profiles_madhhab_known"
   end
 
   add_foreign_key "account_providers", "accounts", on_delete: :cascade
@@ -3413,5 +3473,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   add_foreign_key "wise_accounts", "wise_items", on_delete: :cascade
   add_foreign_key "wise_items", "families"
   add_foreign_key "zakat_account_settings", "accounts", on_delete: :cascade
+  add_foreign_key "zakat_account_settings", "users", on_delete: :cascade
+  add_foreign_key "zakat_hawls", "zakat_hawls", column: "continued_from_id", on_delete: :nullify
+  add_foreign_key "zakat_hawls", "zakat_profiles", column: "profile_id", on_delete: :cascade
+  add_foreign_key "zakat_ledger_entries", "entries", on_delete: :nullify
+  add_foreign_key "zakat_ledger_entries", "users", on_delete: :cascade
+  add_foreign_key "zakat_ledger_entries", "zakat_hawls", column: "hawl_id", on_delete: :cascade
   add_foreign_key "zakat_profiles", "users", on_delete: :cascade
 end
