@@ -11,7 +11,7 @@ class Zakat::LedgerEntryTest < ActiveSupport::TestCase
     entry = build_entry(kind: "payment", hawl: @hawl)
     assert_not entry.valid?
 
-    @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: {})
+    @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: { "pool" => 100_000 })
     assert build_entry(kind: "payment", hawl: @hawl).valid?
   end
 
@@ -21,14 +21,14 @@ class Zakat::LedgerEntryTest < ActiveSupport::TestCase
   end
 
   test "corrections need a reason" do
-    @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: {})
+    @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: { "pool" => 100_000 })
 
     assert_not build_entry(kind: "cancellation", hawl: @hawl).valid?
     assert build_entry(kind: "cancellation", hawl: @hawl, reason: "lost after the due date without negligence").valid?
   end
 
   test "entries are append-only except acceptance" do
-    @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: {})
+    @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: { "pool" => 100_000 })
     entry = build_entry(kind: "arrears", hawl: @hawl, reason: "import").tap(&:save!)
 
     assert_not entry.update(amount: 999)
@@ -37,7 +37,7 @@ class Zakat::LedgerEntryTest < ActiveSupport::TestCase
   end
 
   test "the same idempotency key cannot be recorded twice for a hawl" do
-    @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: {})
+    @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: { "pool" => 100_000 })
     build_entry(kind: "payment", hawl: @hawl, idempotency_key: "k1").save!
 
     assert_raises(ActiveRecord::RecordNotUnique) do
