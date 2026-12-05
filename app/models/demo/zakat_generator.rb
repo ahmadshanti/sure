@@ -1,7 +1,13 @@
 # Builds a zakat demo: one family, one user enrolled Maliki, and accounts
 # whose daily balances walk through every state the zakat page shows (a
 # broken hawl, a finalized one with payments and a pending correction, a
-# running one, and open questions). Dates are relative to today.
+# running one, and open questions). Her savings also hold an outgoing "Zakat
+# — charity" transaction, not recorded yet, that pays exactly what remains
+# once the correction is accepted, so a payment can be recorded live.
+#
+# A second user, enrolled Hanafi, has a balance history that starts above
+# the nisab, so his hawl starts on the first recorded day and the page says
+# so. Dates are relative to today.
 #
 # Balances are written straight into the balances table, as the zakat tests
 # do, so syncing these demo accounts would rebuild them from their entries.
@@ -14,6 +20,7 @@
 class Demo::ZakatGenerator
   EMAIL = "zakat-demo@example.com".freeze
   PARTNER_EMAIL = "zakat-partner@example.com".freeze
+  START_EMAIL = "zakat-start@example.com".freeze
   PASSWORD = "Password1!".freeze
 
   GOLD_PER_GRAM = BigDecimal("100")
@@ -31,8 +38,14 @@ class Demo::ZakatGenerator
   RECENT = 30
   # The back-dated balance change behind the correction, inside hawl B.
   BACKDATED = 500
+  # The zakat paid from the savings, left for the presenter to record: the
+  # 72 still owed plus the 50 of the correction.
+  CHARITY = 2
+  CHARITY_AMOUNT = 122
+  # The second user's history starts this many days ago, above the nisab.
+  HISTORY_START = 200
 
-  attr_reader :today, :user, :profile
+  attr_reader :today, :user, :profile, :start_user
 
   def initialize(held: false, today: Date.current)
     @held = held
@@ -49,15 +62,22 @@ class Demo::ZakatGenerator
       @profile = Zakat::Profile.create!(user: user, madhhab: "maliki", policy_version: "v1", enrolled_at: day(OPENING))
       Zakat::Assessment.call(user: user, as_of: today, resolver: @resolver)
       finalize_due_hawls!
-      pay_and_correct! unless @held
+      unless @held
+        pay_and_correct!
+        spend_zakat!
+      end
+      create_start_user!
     end
     self
   end
 
   # One line per hawl, oldest first, for the task's output.
   def summary
-    profile.hawls.order(:started_on).map do |hawl|
-      "hawl #{hawl.started_on} -> #{hawl.due_on}: #{hawl.state}#{" (#{hawl.amount_due.to_s('F')} #{hawl.currency})" if hawl.finalized?}"
+    [ user, start_user ].flat_map do |demo_user|
+      hawls = Zakat::Profile.find_by!(user: demo_user).hawls.order(:started_on)
+      [ "#{demo_user.email}:" ] + hawls.map do |hawl|
+        "  hawl #{hawl.started_on} -> #{hawl.due_on}: #{hawl.state}#{" (#{hawl.amount_due.to_s('F')} #{hawl.currency})" if hawl.finalized?}"
+      end
     end
   end
 
@@ -97,17 +117,39 @@ class Demo::ZakatGenerator
       write_balances(@savings, { BACKDATED => 14_000 })
     end
 
+    # The zakat transaction the presenter records on stage; the money left
+    # the savings that day.
+    def spend_zakat!
+      @savings.entries.create!(date: day(CHARITY), amount: CHARITY_AMOUNT, currency: "USD", name: "Zakat — charity",
+                               entryable: Transaction.new(kind: "standard"))
+      write_balances(@savings, { CHARITY => 14_000 - CHARITY_AMOUNT })
+    end
+
+    # Enrolled Hanafi with one account whose history starts above the nisab:
+    # no question is asked, the hawl starts on the first recorded day and
+    # falls due a full lunar year later.
+    def create_start_user!
+      @start_user = user.family.users.create!(email: START_EMAIL, first_name: "Yusuf", last_name: "Demo", role: "member",
+                                              password: PASSWORD, onboarded_at: Time.current)
+      salary = create_account("Salary account", Depository, owner: @start_user)
+      open_with(salary, 20_000, days_ago: HISTORY_START)
+      write_balances(salary, { HISTORY_START => 20_000 })
+      Zakat::Profile.create!(user: @start_user, madhhab: "hanafi", hanafi_nisab_metal: "gold", policy_version: "v1",
+                             enrolled_at: day(HISTORY_START))
+      Zakat::Assessment.call(user: @start_user, as_of: today, resolver: @resolver)
+    end
+
     def day(days_ago)
       today - days_ago
     end
 
     def clear!
-      User.where(email: [ EMAIL, PARTNER_EMAIL ]).find_each do |demo_user|
+      User.where(email: [ EMAIL, PARTNER_EMAIL, START_EMAIL ]).find_each do |demo_user|
         Zakat::LedgerEntry.where(user: demo_user).delete_all
         Zakat::AccountSetting.where(user: demo_user).delete_all
         Zakat::Profile.where(user: demo_user).destroy_all
       end
-      Family.where(id: User.where(email: [ EMAIL, PARTNER_EMAIL ]).select(:family_id)).find_each(&:destroy!)
+      Family.where(id: User.where(email: [ EMAIL, PARTNER_EMAIL, START_EMAIL ]).select(:family_id)).find_each(&:destroy!)
     end
 
     def create_family_and_users!
@@ -155,14 +197,25 @@ class Demo::ZakatGenerator
       deposit(savings, SECOND_DEPOSIT, 10_000, "Bonus")
       write_balances(savings, { OPENING => 500, FIRST_DEPOSIT => 9_000, WITHDRAWAL => 2_000, SECOND_DEPOSIT => 12_000 })
 
-      # Owned by the partner and shared: the demo user must state their share.
+      # Owned by the partner and shared with the demo user: half of it is theirs.
       joint = create_account("Joint account", Depository, owner: @partner)
       AccountShare.create!(account: joint, user: user, permission: "read_only", include_in_finances: true)
+      open_with(joint, 6_000)
       write_balances(joint, { RECENT => 6_000 })
+      # Already confirmed as cash, so the review lists it with her share.
+      Zakat::AccountSetting.create!(account: joint, user: user, category: "cash", source: "user", confirmed_at: Time.current)
 
       # A brokerage account: trading or holding is the user's intent, so asked.
+      # It holds no securities in Sure, so all of it is cash, as a sync rebuilds it.
       brokerage = create_account("Brokerage", Investment, owner: user, subtype: "brokerage")
-      write_balances(brokerage, { RECENT => 5_000 }, cash: 500)
+      open_with(brokerage, 5_000)
+      write_balances(brokerage, { RECENT => 5_000 })
+    end
+
+    # The opening balance as Sure records it, so a sync of the account
+    # rebuilds the same balances that write_balances stores.
+    def open_with(account, balance, days_ago: RECENT)
+      Account::OpeningBalanceManager.new(account).set_opening_balance(balance: balance, date: day(days_ago))
     end
 
     def create_account(name, type, owner:, subtype: nil)

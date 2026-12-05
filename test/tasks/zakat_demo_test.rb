@@ -50,6 +50,51 @@ class ZakatDemoTest < ActiveSupport::TestCase
     assert_equal BigDecimal("50"), correction.amount
   end
 
+  test "a zakat transaction waits to be recorded live and pays exactly what remains after the correction" do
+    run_demo
+    dashboard = Zakat::Dashboard.new(result: assess, user: demo_user)
+    dashboard.pending_corrections.each { |entry| entry.update!(accepted_at: Time.current) }
+
+    options = Zakat::PaymentOptions.new(user: demo_user)
+    charity = options.linkable_entries.find_by!(name: "Zakat — charity")
+    Zakat::RecordPayment.call(user: demo_user, **options.parse(entry_id: charity.id), resolver: Zakat::PriceResolver.new(providers: {}))
+
+    assert_equal BigDecimal("0"), Zakat::Profile.find_by!(user: demo_user).hawls.finalized.sole.remaining
+  end
+
+  test "the second user's history starts above the nisab, even after a sync: his hawl starts on its first day without asking" do
+    output = run_demo
+    yusuf = User.find_by!(email: Demo::ZakatGenerator::START_EMAIL)
+    first_day = Date.current - Demo::ZakatGenerator::HISTORY_START
+
+    Account.where(owner: yusuf).find_each { |account| Balance::Materializer.new(account, strategy: :forward).materialize_balances }
+    result = Zakat::Assessment.call(user: yusuf, resolver: Zakat::PriceResolver.new(providers: {}))
+
+    assert_includes output, Demo::ZakatGenerator::START_EMAIL
+    assert_equal :final, result.status
+    assert_equal first_day, result.assumed_start
+    hawl = Zakat::Profile.find_by!(user: yusuf).hawls.sole
+    assert_equal [ first_day, "running", Zakat::HijriDate.from_date(first_day).next_year.to_date ], [ hawl.started_on, hawl.state, hawl.due_on ]
+  end
+
+  test "syncing the demo accounts rebuilds the same balances, so the figures do not move" do
+    run_demo
+    before = assess
+
+    Account.where(family: demo_user.family).find_each do |account|
+      Balance::Materializer.new(account, strategy: :forward).materialize_balances
+    end
+    after = assess
+
+    assert_equal BigDecimal("421.95"), before.expected
+    assert_equal [ before.status, before.expected, before.day.zakatable_value ], [ after.status, after.expected, after.day.zakatable_value ]
+    joint = after.day.lines.find { |line| Account.find(line.account_id).name == "Joint account" }
+    assert_equal BigDecimal("3000"), joint.amount
+    review = Zakat::Review.new(result: after, user: demo_user)
+    assert_equal [ [ "Joint account", BigDecimal("50") ] ],
+                 review.answered.select(&:shared).map { |row| [ row.account.name, row.setting.share_percent ] }
+  end
+
   test "the held demo shows the latest due hawl as due, waiting for a price" do
     run_demo("zakat:demo:held")
 
