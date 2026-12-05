@@ -530,13 +530,14 @@ detail:
   # Previously unsupported: closed by the team rule "prevailing Maliki view" (2026-12-05).
   adopted_general_rules:
     mixed_mudir_muhtakir_trader: { rule: each_part_own_rule_if_equal_or_mostly_held_else_all_mudir, citation: { book: "Khalil matn (verify page, Dasuqi ~1/475)" }, status: adopted }
-    trade_stock_price_basis: { rule: current_market_sale_price_on_valuation_day, status: adopted }
-    residence_surplus_quantification: { rule: residence_not_used_to_offset_debt, status: adopted, note: "Sure does not store a surplus value" }
-    future_interest_or_murabaha_profit_as_debt: { rule: not_counted, status: adopted }
-    debt_arising_mid_year_effect_on_hawl: { rule: debt_tested_on_due_date_only, status: adopted }
-    early_payment_month_definition: { rule: lunar_month, status: adopted, note: "team rule: lunar only" }
-    doubt_whether_or_how_much_paid: { rule: only_recorded_payments_count, status: adopted }
-    paper_currency_as_metal_for_cross_payment_rate: { rule: payment_day_rate_for_payment_conversion_only, status: adopted }
+    # No Maliki text settles these; the basis is the team rule, with the nearest passage the supplement discusses.
+    trade_stock_price_basis: { rule: current_market_sale_price_on_valuation_day, citation: { book: "Team rule: prevailing Maliki view; valuation at hawl end in Mawahib al-Jalil and Dasuqi", ref: "Mawahib 2/320; Dasuqi 1/474-475" }, status: adopted }
+    residence_surplus_quantification: { rule: residence_not_used_to_offset_debt, citation: { book: "Team rule: prevailing Maliki view; al-Dardir on a home with no surplus (Dasuqi)", ref: "1/482-483" }, status: adopted, note: "Sure does not store a surplus value" }
+    future_interest_or_murabaha_profit_as_debt: { rule: not_counted, citation: { book: "Team rule: prevailing Maliki view; the text counts only debt already in the dhimma (Dasuqi)", ref: "1/480-483" }, status: adopted }
+    debt_arising_mid_year_effect_on_hawl: { rule: debt_tested_on_due_date_only, citation: { book: "Team rule: prevailing Maliki view; no Maliki text found (supplement B2)", ref: "related: Dasuqi 1/480" }, status: adopted }
+    early_payment_month_definition: { rule: lunar_month, citation: { book: "Team rule: lunar only; one-month limit in Dasuqi", ref: "1/473, 1/501" }, status: adopted, note: "team rule: lunar only" }
+    doubt_whether_or_how_much_paid: { rule: only_recorded_payments_count, citation: { book: "Team rule: prevailing Maliki view; a shortfall stays a debt (Dasuqi)", ref: "1/481" }, status: adopted }
+    paper_currency_as_metal_for_cross_payment_rate: { rule: payment_day_rate_for_payment_conversion_only, citation: { book: "Khalil matn with Dasuqi (mashhur); team rule fixes the obligation on the due date", ref: "1/499" }, status: adopted }
   out_of_scope:   # not represented in Sure's data, so not modelled
     - apostasy_breaks_hawl
     - post_hawl_delay_for_needier_recipient
