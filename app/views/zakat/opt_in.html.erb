@@ -28,7 +28,8 @@
                 <%= f.radio_button :madhhab, madhhab, class: "peer sr-only", required: true %>
                 <%= f.label "madhhab_#{madhhab}", class: class_names(
                       "flex h-full flex-col gap-1 p-4 cursor-pointer rounded-lg border border-primary hover:bg-container-inset",
-                      "peer-checked:border-solid peer-checked:ring-4 peer-checked:ring-shadow peer-checked:bg-container",
+                      "peer-checked:border-transparent peer-checked:ring-2 peer-checked:ring-alpha-black-500 peer-checked:bg-container",
+                      "theme-dark:peer-checked:ring-alpha-white-500",
                       "peer-focus-visible:ring-4 peer-focus-visible:ring-shadow"
                     ) do %>
                   <span class="text-sm font-medium text-primary"><%= t("zakat.madhhabs.#{madhhab}") %></span>
