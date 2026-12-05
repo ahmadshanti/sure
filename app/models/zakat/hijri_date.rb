@@ -58,6 +58,15 @@ class Zakat::HijriDate
     self.class.new(next_year, month, [ day, self.class.days_in_month(next_year, month) ].min)
   end
 
+  # The same day n hijri months later (earlier when n is negative), on the
+  # month's last day when it is shorter.
+  def shift_months(count)
+    index = year * 12 + (month - 1) + count
+    shifted_year, shifted_month = index.divmod(12)
+    shifted_month += 1
+    self.class.new(shifted_year, shifted_month, [ day, self.class.days_in_month(shifted_year, shifted_month) ].min)
+  end
+
   def month_key
     MONTH_KEYS[month - 1]
   end

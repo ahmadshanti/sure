@@ -66,6 +66,25 @@ class Zakat::HawlEngineTest < ActiveSupport::TestCase
     assert_empty profile.hawls
   end
 
+  test "the user's nisab date replaces the question; its latest anniversary starts the hawl" do
+    %w[hanafi shafii].each do |madhhab|
+      profile = zakat_profile(madhhab)
+      stated = @start - 380 # a lunar year and about a month before the history starts
+      profile.update!(nisab_reached_on: stated)
+      cash = cash_account({ @start..@to => 20_000 })
+
+      result = run_engine(profile, from: @start)
+
+      latest = hijri_anniversary(stated)
+      assert_operator latest, :<=, @start
+      assert_empty result.needs_input, madhhab
+      first = profile.hawls.order(:started_on).first
+      assert_equal [ latest, "due", hijri_anniversary(latest) ], [ first.started_on, first.state, first.due_on ], madhhab
+      profile.destroy!
+      cash.destroy!
+    end
+  end
+
   test "no price on the due date holds the hawl as running" do
     profile = zakat_profile(:hanafi)
     cash_account({ @start - 1 => 0, @start..@to => 20_000 })

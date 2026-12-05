@@ -7,11 +7,19 @@
 # Any other combination, or a lot rule the policy does not give, makes the
 # result unsupported and writes nothing.
 #
+# profile.nisab_reached_on is the user's own start for the current chain of
+# hawls (their answer when history starts above the nisab, or the date set by
+# a madhhab change). Days before it are not walked, and a hawl that is already
+# running on the first walked day starts on its latest hijri anniversary, so
+# the user is not asked again.
+#
 # Running it twice gives the same rows: rows are matched on (lot_key,
 # started_on), updated in place, and unfinalized rows the walk no longer
-# produces are removed. Finalized hawls are never touched, and the walk does
-# not write a hawl that overlaps one: that period's obligation is fixed, and
-# later changes reach it only as ledger corrections.
+# produces are removed. Only rows of the profile's current madhhab from the
+# stated start on are the engine's to change; older ones are history.
+# Finalized hawls are never touched, and the walk does not write a hawl that
+# overlaps one: that period's obligation is fixed, and later changes reach it
+# only as ledger corrections.
 class Zakat::HawlEngine
   Result = Data.define(:plans, :needs_input, :unsupported, :held_on, :decisions)
 
@@ -31,28 +39,66 @@ class Zakat::HawlEngine
     debts.lot_order
   ].freeze
 
-  attr_reader :profile, :pool
+  attr_reader :profile, :pool, :anchor
 
-  def initialize(profile:, pool:)
+  # anchor: the stated start to walk from; by default the profile's
+  # nisab_reached_on. Recomputing one hawl passes the start of its chain.
+  def initialize(profile:, pool:, anchor: profile&.nisab_reached_on)
     @profile = profile
     @pool = pool
+    @anchor = anchor
   end
 
   def run
-    walker = build_walker
-    return result(plans: [], unsupported: unsupported_keys, held_on: nil) if walker.nil?
+    walked = walk
+    return walked if walked.is_a?(Result)
 
-    walkers = [ walker, silver_walker ].compact.each(&:walk)
-    plans = walkers.flat_map(&:plans)
-    persist(plans)
-    # A hawl that began before the first recorded day matters only while it
-    # can still owe: running or due.
-    needs_input = plans.any? { |plan| plan.unknown && plan.state != "broken" } ? [ :nisab_start_date ] : []
-    result(plans: plans, needs_input: needs_input, held_on: walkers.filter_map(&:held_on).min,
-           unsupported: walkers.flat_map(&:unsupported))
+    persist(walked.flat_map(&:plans))
+    summarize(walked)
+  end
+
+  # The same result as #run without writing anything: for recomputing one
+  # hawl (Zakat::HawlFigures).
+  def preview
+    walked = walk
+    walked.is_a?(Result) ? walked : summarize(walked)
+  end
+
+  # :ends_only, :lots, or nil when the policy gives no combination the
+  # engine walks.
+  def self.strategy_for(policy)
+    persistence = policy.decision("hawl.nisab_persistence").value
+    acquired = policy.decision("hawl.acquired_wealth").value
+
+    if persistence == "ends_only" && acquired == "join_current_hawl"
+      :ends_only
+    elsif WHOLE_YEAR.include?(persistence) && SEPARATE_LOTS.include?(acquired)
+      :lots
+    end
+  end
+
+  # The lot key a hawl starting on this date gets under the policy.
+  def self.lot_key_for(policy, date)
+    strategy_for(policy) == :ends_only ? Zakat::HawlEngine::EndsOnlyWalk::LOT_KEY : date.iso8601
   end
 
   private
+    def walk
+      walker = build_walker
+      return result(plans: [], unsupported: unsupported_keys, held_on: nil) if walker.nil?
+
+      [ walker, silver_walker ].compact.each(&:walk)
+    end
+
+    def summarize(walkers)
+      plans = walkers.flat_map(&:plans)
+      # A hawl that began before the first recorded day matters only while it
+      # can still owe: running or due.
+      needs_input = plans.any? { |plan| plan.unknown && plan.state != "broken" } ? [ :nisab_start_date ] : []
+      result(plans: plans, needs_input: needs_input, held_on: walkers.filter_map(&:held_on).min,
+             unsupported: walkers.flat_map(&:unsupported))
+    end
+
     def policy
       pool.policy
     end
@@ -61,15 +107,34 @@ class Zakat::HawlEngine
       return nil if unsupported_keys.any?
 
       case strategy
-      when :ends_only then Zakat::HawlEngine::EndsOnlyWalk.new(pool.days)
-      when :lots then lot_walker(separate_silver? ? pool.days.map(&:without_silver) : pool.days)
+      when :ends_only then Zakat::HawlEngine::EndsOnlyWalk.new(days, known_start: known_start)
+      when :lots then lot_walker(separate_silver? ? days.map(&:without_silver) : days)
+      end
+    end
+
+    def days
+      @days ||= anchor ? pool.days.reject { |day| day.date < anchor } : pool.days
+    end
+
+    # The stated start moved on by whole hijri years to the last anniversary
+    # on or before the first walked day: the start of the hawl running then.
+    def known_start
+      first = anchor && days.find(&:recorded?)&.date
+      return nil if first.nil?
+
+      @known_start ||= begin
+        start = anchor
+        while (following = Zakat::HijriDate.from_date(start).next_year.to_date) <= first
+          start = following
+        end
+        start
       end
     end
 
     # Shafi'i: silver is not combined with gold or cash, so it has its own
     # hawl against its own nisab (combine.silver_hawl).
     def silver_walker
-      lot_walker(pool.days.map(&:silver_only), key_prefix: "silver:") if strategy == :lots && separate_silver?
+      lot_walker(days.map(&:silver_only), key_prefix: "silver:") if strategy == :lots && separate_silver?
     end
 
     def separate_silver?
@@ -78,21 +143,14 @@ class Zakat::HawlEngine
 
     def lot_walker(days, key_prefix: "")
       Zakat::HawlEngine::LotWalk.new(
-        days, dip_rule: dip_rule, key_prefix: key_prefix,
+        days, dip_rule: dip_rule, key_prefix: key_prefix, known_start: known_start,
         trade_goods_year_end: value("hawl.trade_goods_with_cash_dip") == "hawl_continues_while_trade_goods_held",
         ribh_principal_date: value("detail.acquired_wealth.ribh_principal_date") == "earliest_holding_date"
       )
     end
 
     def strategy
-      persistence = value("hawl.nisab_persistence")
-      acquired = value("hawl.acquired_wealth")
-
-      if persistence == "ends_only" && acquired == "join_current_hawl"
-        :ends_only
-      elsif WHOLE_YEAR.include?(persistence) && SEPARATE_LOTS.include?(acquired)
-        :lots
-      end
+      self.class.strategy_for(policy)
     end
 
     # Maliki: detail.hawl.dip_restored_by_ribh / _by_new_inflow.
@@ -146,6 +204,7 @@ class Zakat::HawlEngine
       Zakat::Hawl.transaction do
         existing = profile.hawls.lock.to_a
         finalized, open = existing.partition(&:finalized?)
+        open.select! { |hawl| managed?(hawl) }
 
         kept = plans.reject(&:unknown).filter_map do |plan|
           next if finalized.any? { |hawl| overlaps?(hawl, plan) }
@@ -162,6 +221,10 @@ class Zakat::HawlEngine
 
         (open - kept).each(&:destroy!)
       end
+    end
+
+    def managed?(hawl)
+      hawl.madhhab == profile.madhhab && (anchor.nil? || hawl.started_on >= anchor)
     end
 
     def overlaps?(hawl, plan)

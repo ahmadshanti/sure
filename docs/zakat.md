@@ -140,6 +140,39 @@ recalculated. This includes changes to records from earlier months.
 
 A daily job finalizes hawls that reach their due date.
 
+## Payments and obligations
+
+- **Fixing the amount.** On the due date the app works out the hawl again
+  from current data and fixes the amount (2.5% of that lot's value after
+  debts). It keeps a record of every account, share, price (with its source
+  and time) and ruling used. If a price is missing or a question is
+  unanswered, the hawl stays due and the app tries again the next day.
+- **Zakat still owed from an earlier year.** Every madhhab's file says unpaid
+  zakat from an earlier year is a debt that reduces the next year's base
+  (`arrears.prior_zakat_reduces_later_base`). If that debt takes the
+  holdings below the nisab, nothing is due that year (Maliki: oldest year
+  first, stop when the nisab breaks). For Maliki, property that is not
+  zakatable and that other debts have not already used absorbs this debt
+  first. If the user later records a payment for the earlier year, dated
+  before the later due date, the app proposes a correction to the later
+  year.
+- **Early payments.** A payment counts toward a hawl only within the
+  madhhab's limit before the due date (`payment.early_payment_limit`):
+  Hanafi, any time; Shafi'i and Hanbali, one lunar year; Maliki, one lunar
+  month. Money paid earlier stays as unallocated credit and is shown as
+  such.
+- **Paying too much.** The leftover after every due hawl is paid moves on to
+  the next hawl only where the madhhab allows it
+  (`payment.overpayment_carry_forward`: Hanafi yes, others no). Otherwise it
+  stays as unallocated credit.
+- **When the history starts above the nisab.** The app asks when the user
+  first reached the nisab and stores the date (`zakat_profiles.nisab_reached_on`).
+  The hawl then runs from the latest lunar anniversary of that date.
+- **Changing madhhab.** The user either continues the running hawl under the
+  new madhhab (same start date) or restarts it from the day of the change.
+  Earlier hawls keep their madhhab. A hawl that is due but not yet finalized
+  must be finalized first.
+
 ## Limits
 
 The app does not calculate the following. It shows these limits to the user

@@ -59,6 +59,19 @@ class Zakat::Hawl < ApplicationRecord
     accepted_entries.where(kind: "payment").sum(Arel.sql("COALESCE(amount_in_hawl_currency, amount)"))
   end
 
+  # What was still owed on a date: the same sum as #remaining, counting only
+  # payments made before that date. A later hawl's base uses it, where the
+  # madhhab reduces it by zakat still owed (arrears.prior_zakat_reduces_later_base).
+  def remaining_on(date)
+    return nil unless finalized?
+
+    entries = accepted_entries.where.not(kind: "payment").or(accepted_entries.where(kind: "payment", paid_on: ...date))
+    totals = entries.group(:kind).sum(Arel.sql("COALESCE(amount_in_hawl_currency, amount)"))
+    value = amount_due + totals.fetch("arrears", 0) - totals.fetch("overpayment", 0) -
+            totals.fetch("cancellation", 0) - totals.fetch("payment", 0)
+    [ value, 0 ].max
+  end
+
   private
     def fill_dates
       return if started_on.blank?

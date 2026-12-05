@@ -35,6 +35,8 @@
 #     that were below the nisab, the hawl runs from the earliest date they
 #     were held; if that anniversary has passed, zakat is due that day
 #     (Maliki detail.acquired_wealth.ribh and ribh_principal_date).
+#   known_start: the user's start for holdings already at the nisab on the
+#     first recorded day; without it that hawl's start is unknown.
 class Zakat::HawlEngine::LotWalk
   Lot = Struct.new(:key, :amount, :plan)
 
@@ -42,8 +44,9 @@ class Zakat::HawlEngine::LotWalk
 
   attr_reader :plans, :held_on
 
-  def initialize(days, dip_rule:, key_prefix: "", trade_goods_year_end: false, ribh_principal_date: false)
+  def initialize(days, dip_rule:, key_prefix: "", known_start: nil, trade_goods_year_end: false, ribh_principal_date: false)
     @days = days
+    @known_start = known_start
     @dip_rule = dip_rule
     @key_prefix = key_prefix
     @trade_goods_year_end = trade_goods_year_end
@@ -130,6 +133,8 @@ class Zakat::HawlEngine::LotWalk
         return false unless meets
 
         since = ribh_completed?(day, new_money) ? @holding_since : day.date
+        return start_all(day, unknown: false, since: @known_start) if since == first_recorded && @known_start
+
         start_all(day, unknown: since == first_recorded, since: since)
       elsif @dipped_since
         resolve_dip(day, meets, new_money)

@@ -26,7 +26,7 @@
     <p class="text-3xl font-semibold text-primary"><%= format_money(assessment.nisab) %></p>
     <p class="text-xs text-secondary">
       <%= t("zakat.show.summary.nisab_hint",
-            grams: number_with_precision(profile.nisab_grams, precision: 0),
+            grams: number_with_precision(profile.policy.nisab_grams(profile), precision: 0),
             metal: t("zakat.nisab_standards.#{profile.nisab_standard}"),
             price: format_money(Money.new(profile.price_per_gram, profile.price_currency))) %>
     </p>

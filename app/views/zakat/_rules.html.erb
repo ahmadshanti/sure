@@ -4,7 +4,7 @@
 <%= render DS::Card.new(class: "gap-2", id: "rules") do %>
   <h2 class="text-lg font-medium text-primary"><%= t("zakat.show.rules.title") %></h2>
   <ul class="list-disc pl-5 space-y-1 text-sm text-secondary">
-    <li><%= t("zakat.show.rules.nisab", grams: number_with_precision(profile.nisab_grams, precision: 0), metal: t("zakat.nisab_standards.#{profile.nisab_standard}")) %></li>
+    <li><%= t("zakat.show.rules.nisab", grams: number_with_precision(profile.policy.nisab_grams(profile), precision: 0), metal: t("zakat.nisab_standards.#{profile.nisab_standard}")) %></li>
     <li><%= t("zakat.show.rules.rate", rate: zakat_rate_label(assessment.rate), calendar: t("zakat.calendars.#{profile.calendar}.label")) %></li>
     <li><%= t("zakat.show.rules.hawl", method: t("zakat.hawl_methods.#{profile.hawl_method}.label")) %> &ndash; <%= t("zakat.hawl_methods.#{profile.hawl_method}.hint") %></li>
     <li><%= t("zakat.show.rules.hijri") %></li>

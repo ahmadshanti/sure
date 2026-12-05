@@ -26,18 +26,10 @@ class Zakat::Profile < ApplicationRecord
     madhhab == "hanafi"
   end
 
-  # Team decision: gold sets the nisab for cash in every school; Hanafi users
-  # choose gold or silver when they opt in.
-  def nisab_metal
-    hanafi? ? hanafi_nisab_metal : "gold"
-  end
-
-  def nisab_grams
-    nisab_metal == "silver" ? Zakat::SILVER_NISAB_GRAMS : Zakat::GOLD_NISAB_GRAMS
-  end
-
-  def due_date_for(start_date)
-    Zakat::HijriDate.from_date(start_date).next_year.to_date
+  # The rulings of the chosen madhhab: nisab metal and grams, rate and the
+  # rest come from there, never from the profile.
+  def policy
+    Zakat::Madhhab::Policy.for(madhhab, version: policy_version)
   end
 
   private

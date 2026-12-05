@@ -7,13 +7,17 @@
 # New money joins the running hawl. On the hijri anniversary the hawl is due
 # if the pool meets the nisab, and the next one starts that day; otherwise
 # it is broken and the next starts when the pool next meets the nisab.
+#
+# known_start: the user's start for a hawl already running on the first
+# recorded day; without it that hawl's start is unknown.
 class Zakat::HawlEngine::EndsOnlyWalk
   LOT_KEY = "main".freeze
 
   attr_reader :plans, :held_on
 
-  def initialize(days)
+  def initialize(days, known_start: nil)
     @days = days
+    @known_start = known_start
     @plans = []
     @held_on = nil
   end
@@ -51,8 +55,10 @@ class Zakat::HawlEngine::EndsOnlyWalk
           current.break!(on: day.date, reason: "total_loss")
           current = nil
         end
+      elsif meets && day.date == first_recorded
+        current = @known_start ? start(@known_start, unknown: false) : start(day.date, unknown: true)
       elsif meets
-        current = start(day.date, unknown: day.date == first_recorded)
+        current = start(day.date, unknown: false)
       end
     end
 

@@ -84,6 +84,19 @@ class Zakat::DailyPool
     @rates.resolver_calls
   end
 
+  # The quote the pool used for this currency (or "XAU"/"XAG") on this date.
+  def quote(source, date)
+    @rates.quote(source, date)
+  end
+
+  def accounts_by_id
+    accounts.index_by(&:id)
+  end
+
+  def setting_for(account_id)
+    settings[account_id]
+  end
+
   private
     def user
       profile.user
@@ -141,7 +154,7 @@ class Zakat::DailyPool
 
     def line_for(account, setting, row, date)
       category = setting.category
-      base = { account_id: account.id, category: category }
+      base = { account_id: account.id, category: category, balance: row[:balance] }
       return Zakat::PoolLine.build(**base, side: side_of(category), status: :needs_input) if setting.needs_input?
       return debt_line(account, setting, row, date, base) if category == "debt"
       return Zakat::PoolLine.build(**base, status: :excluded) if category == "excluded"

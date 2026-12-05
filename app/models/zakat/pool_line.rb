@@ -9,10 +9,18 @@
 # offset_amount: for madhhabs that set debts against non-zakatable property
 #         first, the value this line can absorb.
 # decision: the Zakat::Decision behind the line, for the explanation.
-Zakat::PoolLine = Data.define(:account_id, :category, :side, :status, :amount, :offset_amount, :decision) do
-  def self.build(account_id:, category:, status:, side: :asset, amount: nil, offset_amount: nil, decision: nil)
+# balance: the account's balance that day in its own currency, before the
+#         share; it says whether an unanswered line is material.
+Zakat::PoolLine = Data.define(:account_id, :category, :side, :status, :amount, :offset_amount, :decision, :balance) do
+  def self.build(account_id:, category:, status:, side: :asset, amount: nil, offset_amount: nil, decision: nil, balance: nil)
     new(account_id: account_id, category: category, side: side, status: status,
-        amount: amount, offset_amount: offset_amount, decision: decision)
+        amount: amount, offset_amount: offset_amount, decision: decision, balance: balance)
+  end
+
+  # Could change whether zakat is due or its amount: an unresolved line is
+  # material when the account holds anything that day.
+  def material?
+    counted? || deducted? || !balance.to_d.zero?
   end
 
   def counted?

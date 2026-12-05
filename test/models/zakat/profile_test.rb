@@ -10,8 +10,8 @@ class Zakat::ProfileTest < ActiveSupport::TestCase
       profile = Zakat::Profile.new(user: @user, madhhab: madhhab)
 
       assert profile.valid?, profile.errors.full_messages.to_sentence
-      assert_equal "gold", profile.nisab_metal
-      assert_equal Zakat::GOLD_NISAB_GRAMS, profile.nisab_grams
+      assert_equal "gold", profile.policy.nisab_metal(profile)
+      assert_equal BigDecimal("85"), profile.policy.nisab_grams(profile)
     end
   end
 
@@ -21,7 +21,7 @@ class Zakat::ProfileTest < ActiveSupport::TestCase
 
     profile.hanafi_nisab_metal = "silver"
     assert profile.valid?
-    assert_equal Zakat::SILVER_NISAB_GRAMS, profile.nisab_grams
+    assert_equal BigDecimal("595"), profile.policy.nisab_grams(profile)
   end
 
   test "only Hanafi users carry a nisab metal choice" do
@@ -32,14 +32,6 @@ class Zakat::ProfileTest < ActiveSupport::TestCase
 
   test "rejects unknown madhhabs" do
     assert_not Zakat::Profile.new(user: @user, madhhab: "saudi").valid?
-  end
-
-  test "the due date is one lunar year after the start" do
-    profile = Zakat::Profile.new(user: @user, madhhab: "shafii")
-    start = Date.new(2026, 2, 18) # 1 Ramadan 1447
-
-    assert_equal Zakat::HijriDate.from_date(start).next_year.to_date, profile.due_date_for(start)
-    assert_operator (profile.due_date_for(start) - start).to_i, :<, 356
   end
 
   test "enrolled until disabled" do

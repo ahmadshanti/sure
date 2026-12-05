@@ -1,168 +1,143 @@
 require "test_helper"
 
 class Zakat::AssessmentTest < ActiveSupport::TestCase
+  include ZakatTestHelper
   include EntriesTestHelper
+  include SqlQueryCapture
 
   setup do
-    @family = families(:empty)
-    @family.update!(currency: "USD")
-    @user = users(:empty)
-    @today = Date.current
-    # Nisab: 85 g x 100 = 8,500 USD
-    Zakat::Profile.create!(user: @user, nisab_standard: "gold", gold_price_per_gram: 100, price_currency: "USD")
+    ExchangeRate.delete_all
+    @as_of = Date.new(2025, 6, 2)
+    @from = @as_of - Zakat::LOOKBACK_DAYS
+    zakat_metal_price(100, @from..@as_of) # nisab 85 g x 100 = 8,500 USD
   end
 
-  test "is not ready without a profile" do
-    Zakat::Profile.where(user: @user).delete_all
+  test "a user who has not opted in is not enrolled" do
+    result = assess
 
-    assert_not Zakat::Assessment.new(user: @user).ready?
+    assert_equal :not_enrolled, result.status
+    assert_nil result.expected
+    assert_empty result.hawls
   end
 
-  test "zakat is 2.5% of wealth held above the nisab for a lunar year" do
-    savings = create_account(Depository, 20_000)
-    add_balances(savings, 20_000, from: @today - 400)
+  test "an unanswered share on a material account needs input, with the account in blockers" do
+    zakat_profile(:shafii)
+    cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
+    shared = zakat_account(Depository, user: users(:sso_only))
+    AccountShare.create!(account: shared, user: zakat_user, permission: "read_only", include_in_finances: true)
+    zakat_balances(shared, { @from..@as_of => 50_000 })
+    empty_shared = zakat_account(Depository, user: users(:sso_only))
+    AccountShare.create!(account: empty_shared, user: zakat_user, permission: "read_only", include_in_finances: true)
+    zakat_balances(empty_shared, { @from..@as_of => 0 })
 
-    assessment = Zakat::Assessment.new(user: @user)
-    completed = assessment.completed_hawls.first
+    result = assess
 
-    assert assessment.ready?
-    assert_equal Money.new(8_500, "USD"), assessment.nisab
-    assert_equal Money.new(20_000, "USD"), assessment.current_wealth
-    assert_equal Money.new(500, "USD"), assessment.expected_zakat
-    assert_equal @today - 400, completed.start_date
-    assert_equal Zakat::HijriDate.from_date(@today - 400).next_year.to_date, completed.due_date
-    assert_equal Money.new(500, "USD"), assessment.zakat_for(completed)
-    assert assessment.current_hawl.in_progress?
+    assert_equal :needs_input, result.status
+    assert_equal [ [ :needs_input, shared.id, "share_percent" ] ],
+                 result.blockers.map { |blocker| [ blocker.kind, blocker.account_id, blocker.rule ] }
   end
 
-  test "nothing builds up below the nisab" do
-    savings = create_account(Depository, 5_000)
-    add_balances(savings, 5_000)
+  test "no price for today holds the result" do
+    zakat_profile(:hanbali)
+    cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
+    ExchangeRate.where(date: (@as_of - 10)..@as_of).delete_all
 
-    assessment = Zakat::Assessment.new(user: @user)
+    result = assess
 
-    assert_equal Money.new(0, "USD"), assessment.expected_zakat
-    assert_nil assessment.current_hawl
+    assert_equal :held, result.status
+    assert_includes result.blockers.map { |blocker| [ blocker.kind, blocker.rule, blocker.date ] }, [ :price_hold, "as_of", @as_of ]
+    assert_nil result.expected
   end
 
-  test "a home is exempt and a credit card balance is deducted" do
-    add_balances(create_account(Depository, 20_000), 20_000)
-    home = create_account(Property, 300_000)
-    add_balances(home, 300_000)
-    add_balances(create_account(CreditCard, 2_000), 2_000)
+  test "everything resolved is final, with 2.5% of today's pool expected" do
+    zakat_profile(:hanafi)
+    cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
 
-    assessment = Zakat::Assessment.new(user: @user)
+    result = assess
 
-    assert_equal Money.new(18_000, "USD"), assessment.current_wealth
-    assert_includes assessment.accounts_needing_review, home
+    assert_equal :final, result.status
+    assert_empty result.blockers
+    assert_equal BigDecimal("500"), result.expected
+    assert result.hawls.any?(&:running?)
   end
 
-  test "a saved rule replaces the default" do
-    shares = create_account(Investment, 40_000)
-    add_balances(shares, 40_000, cash: 0)
-    Zakat::AccountSetting.create!(account: shares, treatment: "long_term_shares")
+  test "team rule: no madhhab leaves any category unsupported" do
+    zakat_metal_price(1, @from..@as_of, metal: "silver")
+    accounts = every_category
 
-    assessment = Zakat::Assessment.new(user: @user)
+    Zakat::MADHHABS.each do |madhhab|
+      profile = zakat_profile(madhhab)
 
-    assert_equal Money.new(10_000, "USD"), assessment.current_wealth
-    assert_empty assessment.accounts_needing_review
+      result = assess
+
+      unsupported = result.day.lines.select { |line| line.status == :unsupported }.map(&:category)
+      assert_empty unsupported, madhhab
+      assert_equal [], result.blockers.select { |blocker| blocker.kind == :unsupported }, madhhab
+      assert_equal :final, result.status, madhhab
+      profile.destroy!
+    end
+    assert_equal Zakat::AccountSetting::CATEGORIES.sort, accounts.keys.sort
   end
 
-  test "other currencies convert at the stored rate" do
-    dinars = create_account(Depository, 10_000, currency: "JOD")
-    add_balances(dinars, 10_000)
-    ExchangeRate.create!(from_currency: "JOD", to_currency: "USD", date: @today - 30, rate: 1.41)
+  test "a policy key missing by mistake is caught by the guard and makes the result partial" do
+    zakat_profile(:hanafi)
+    cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
+    coins = zakat_account(Crypto)
+    zakat_balances(coins, { @from..@as_of => 1_000 })
+    zakat_setting(coins, "crypto")
+    real = Zakat::Madhhab::Policy.for("hanafi")
+    missing = Class.new(SimpleDelegator) do
+      def decision(key)
+        key == "assets.crypto" ? Zakat::Decision.unsupported(key) : __getobj__.decision(key)
+      end
+    end
+    Zakat::Madhhab::Policy.stubs(:for).returns(missing.new(real))
 
-    assert_equal Money.new(14_100, "USD"), Zakat::Assessment.new(user: @user).current_wealth
+    result = assess
+
+    assert_equal :partial, result.status
+    assert_equal [ [ :unsupported, coins.id, "assets.crypto" ] ],
+                 result.blockers.map { |blocker| [ blocker.kind, blocker.account_id, blocker.rule ] }
   end
 
-  test "an account without any exchange rate is left out and reported" do
-    add_balances(create_account(Depository, 20_000), 20_000)
-    shekels = create_account(Depository, 50_000, currency: "ILS")
-    add_balances(shekels, 50_000)
+  test "one pool over the lookback and one engine run, in a fixed number of queries" do
+    zakat_profile(:maliki)
+    cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
+    savings = cash_account({ @from => 0, (@from + 1)..@as_of => 5_000 })
+    savings.entries.create!(name: "Salary", date: @as_of - 30, amount: -1_000, currency: "USD", entryable: Transaction.new(kind: "standard"))
 
-    assessment = Zakat::Assessment.new(user: @user)
+    queries = capture_sql_queries { assess }
 
-    assert_equal Money.new(20_000, "USD"), assessment.current_wealth
-    assert_equal [ shekels ], assessment.accounts_missing_rate
-  end
-
-  test "another member's private account is not counted" do
-    mine = create_account(Depository, 1_000)
-    add_balances(mine, 1_000)
-    theirs = create_account(Depository, 50_000, owner: users(:new_email))
-    add_balances(theirs, 50_000)
-
-    assessment = Zakat::Assessment.new(user: @user)
-
-    assert_includes assessment.accounts, mine
-    assert_not_includes assessment.accounts, theirs
-    assert_equal Money.new(1_000, "USD"), assessment.current_wealth
-  end
-
-  test "editing or deleting an entry from an earlier month changes the result once the account syncs" do
-    account = create_account(Depository, 0)
-    entry = create_transaction(account: account, date: @today - 200, amount: -20_000, currency: "USD", name: "Salary")
-    materialize(account)
-
-    assert_equal Money.new(500, "USD"), Zakat::Assessment.new(user: @user).expected_zakat
-
-    entry.update!(amount: -4_000)
-    materialize(account)
-
-    assert_equal Money.new(0, "USD"), Zakat::Assessment.new(user: @user).expected_zakat
-
-    entry.update!(amount: -40_000)
-    materialize(account)
-
-    assert_equal Money.new(1_000, "USD"), Zakat::Assessment.new(user: @user).expected_zakat
-
-    entry.destroy!
-    materialize(account)
-
-    assert_equal Money.new(0, "USD"), Zakat::Assessment.new(user: @user).current_wealth
-  end
-
-  test "the monthly breakdown ends today" do
-    add_balances(create_account(Depository, 20_000), 20_000, from: @today - 100)
-
-    months = Zakat::Assessment.new(user: @user).monthly_breakdown
-
-    assert_equal @today, months.last.date
-    assert months.all?(&:above_nisab)
-    assert_equal Money.new(500, "USD"), months.last.zakat_if_due
+    puts "\nAssessment queries (Maliki, #{Zakat::LOOKBACK_DAYS} days, 2 accounts, hawls written): #{queries.size}"
+    assert_operator queries.size, :<=, 20
   end
 
   private
-    def create_account(type, balance, currency: "USD", owner: @user)
-      @family.accounts.create!(
-        name: "#{type.name} #{SecureRandom.hex(3)}",
-        balance: balance,
-        currency: currency,
-        owner: owner,
-        accountable: type.new
-      )
-    end
-
-    # One balance row per day, as the materializer writes them.
-    def add_balances(account, amount, from: @today - 30, cash: amount)
-      flows_factor = account.accountable_type.constantize.classification == "liability" ? -1 : 1
-      rows = (from..@today).map do |date|
-        {
-          account_id: account.id,
-          date: date,
-          balance: amount,
-          cash_balance: cash,
-          currency: account.currency,
-          start_cash_balance: cash,
-          start_non_cash_balance: amount - cash,
-          flows_factor: flows_factor
-        }
+    # One account per zakat category, each with a balance and a confirmed
+    # setting.
+    def every_category
+      types = {
+        "cash" => Depository, "crypto" => Crypto, "gold" => OtherAsset, "silver" => OtherAsset,
+        "trade_goods" => OtherAsset, "investment_trading" => Investment, "investment_holding" => Investment,
+        "retirement_withdrawable" => Investment, "retirement_locked" => Investment,
+        "personal_use" => Property, "rental_property" => Property, "debt" => Loan, "excluded" => Depository
+      }
+      types.to_h do |category, type|
+        account = zakat_account(type)
+        zakat_balances(account, { @from => 0, (@from + 1)..@as_of => 20_000 })
+        zakat_setting(account, category)
+        [ category, account ]
       end
-      Balance.insert_all!(rows)
     end
 
-    def materialize(account)
-      Balance::Materializer.new(account.reload, strategy: :forward).materialize_balances
+    def assess(as_of: @as_of)
+      Zakat::Assessment.call(user: zakat_user, as_of: as_of, resolver: offline_resolver)
+    end
+
+    def cash_account(balances, user: zakat_user)
+      account = zakat_account(Depository, user: user)
+      zakat_balances(account, balances)
+      zakat_setting(account, "cash", user: user) if user == zakat_user
+      account
     end
 end

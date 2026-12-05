@@ -30,6 +30,11 @@ class Zakat::LedgerEntry < ApplicationRecord
   scope :accepted, -> { where.not(accepted_at: nil) }
   scope :pending, -> { where(accepted_at: nil) }
 
+  # The idempotency key of the payment rows that apply an advance to a hawl.
+  def self.application_key(advance)
+    "advance:#{advance.id}"
+  end
+
   def advance?
     kind == "advance"
   end

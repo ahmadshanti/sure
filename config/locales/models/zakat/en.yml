@@ -1,0 +1,5 @@
+---
+en:
+  zakat:
+    corrections:
+      recomputed: "Recomputed from current data: the obligation was %{recorded} %{currency} and is now %{recomputed} %{currency}."

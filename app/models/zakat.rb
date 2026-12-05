@@ -12,14 +12,6 @@ module Zakat
   MADHHABS = %w[hanafi maliki shafii hanbali].freeze
   NISAB_METALS = %w[gold silver].freeze
 
-  # Pure-metal nisab weights used by the four schools' contemporary bodies:
-  # 20 mithqal of gold and 200 dirhams of silver, in the 7:10 weight ratio.
-  GOLD_NISAB_GRAMS = BigDecimal("85")
-  SILVER_NISAB_GRAMS = BigDecimal("595")
-
-  # A quarter of a tenth, on a lunar (hijri) year. Agreed by all four schools.
-  RATE = BigDecimal("0.025")
-
   # Gold and silver are priced as currencies, per troy ounce.
   GRAMS_PER_TROY_OUNCE = BigDecimal("31.1034768")
   METAL_CURRENCIES = { "gold" => "XAU", "silver" => "XAG" }.freeze

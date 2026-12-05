@@ -1,188 +1,112 @@
-# A user's zakat as of a date: the nisab, the hawl the user is in, the zakat
-# that fell due in the history checked, and how each account adds to it.
+# One entry point for the zakat page and jobs (Facade over the pipeline):
+# daily pool -> hawl engine -> blockers and status -> explanation.
 #
-#   assessment = Zakat::Assessment.new(user: Current.user)
-#   assessment.expected_zakat  # => Money, 2.5% of today's net zakatable wealth
-#   assessment.current_hawl    # => Zakat::HawlTracker::Hawl
+#   result = Zakat::Assessment.call(user: Current.user, as_of: Date.current)
+#   result.status    # :not_enrolled | :needs_input | :held | :partial | :final
+#   result.expected  # 2.5% of the running hawl's pool on as_of; an estimate
 #
-# Accounts are the ones that count in the user's own finances (owned, or
-# shared with "include in my finances"), so a family member's private account
-# never reaches another member's zakat.
+# Status (docs/zakat-architecture.md, section 7), first match wins:
+#   needs_input  a material account needs the user's answer, or the user's
+#                nisab date is needed
+#   held         a price for as_of, or for a due date, could not be resolved
+#   partial      a line or rule is unsupported (only a policy key missing by
+#                mistake can do this; no current policy does)
+#   final        everything resolved
 class Zakat::Assessment
-  Line = Struct.new(:account, :setting, :treatment, :balance, :contribution, keyword_init: true)
-  Month = Struct.new(:date, :wealth, :above_nisab, :zakat_if_due, keyword_init: true)
+  Result = Data.define(:status, :profile, :as_of, :currency, :expected, :hawls, :blockers, :explanation, :day, :plans, :decisions)
 
-  attr_reader :user, :as_of
+  # kind: :needs_input, :price_hold or :unsupported. rule: the question
+  # (share_percent, category, nisab_start_date), the held point (as_of,
+  # due_date) or the missing policy key.
+  Blocker = Data.define(:kind, :account_id, :rule, :date)
 
-  def initialize(user:, as_of: Date.current)
+  def self.call(...)
+    new(...).call
+  end
+
+  def initialize(user:, as_of: Date.current, resolver: Zakat::PriceResolver.new)
     @user = user
     @as_of = as_of
+    @resolver = resolver
   end
 
-  def profile
-    @profile ||= Zakat::Profile.for(user)
-  end
+  def call
+    @profile = Zakat::Profile.find_by(user: @user)
+    return not_enrolled unless @profile&.enrolled?
 
-  def currency
-    user.family.primary_currency_code
-  end
+    pool = Zakat::DailyPool.new(profile: @profile, from: @as_of - Zakat::LOOKBACK_DAYS, to: @as_of, resolver: @resolver)
+    engine = Zakat::HawlEngine.new(profile: @profile, pool: pool).run
+    day = pool.days.last
+    blockers = line_blockers(day) + engine_blockers(engine, day)
+    status = status_for(blockers)
+    expected = expected(pool.policy, engine, day)
+    explanation = Zakat::Explanation.build(madhhab: @profile.madhhab, policy: pool.policy, status: status, expected: expected,
+                                           day: day, decisions: engine.decisions, accounts: pool.accounts_by_id)
 
-  def ready?
-    profile.ready? && nisab.present?
-  end
-
-  def accounts
-    @accounts ||= user.finance_accounts.visible.includes(:accountable).order(:name).to_a
-  end
-
-  # The saved setting for each account, or its unsaved default.
-  def settings
-    @settings ||= begin
-      saved = Zakat::AccountSetting.where(account_id: accounts.map(&:id)).index_by(&:account_id)
-      accounts.to_h { |account| [ account.id, saved[account.id] || Zakat::AccountSetting.default_for(account) ] }
-    end
-  end
-
-  def accounts_needing_review
-    accounts.select { |account| settings[account.id].needs_review? }
-  end
-
-  # The nisab converted into the family currency, or nil without a price or a rate.
-  def nisab
-    return @nisab if defined?(@nisab)
-
-    money = profile.nisab_money
-    @nisab = if money.nil?
-      nil
-    elsif money.currency.iso_code == currency
-      money
-    else
-      rate = ExchangeRate.find_stored_rate(from: money.currency.iso_code, to: currency, date: as_of)&.rate
-      rate.present? ? Money.new(money.amount * rate, currency) : nil
-    end
-  end
-
-  def rate
-    profile.rate
-  end
-
-  def series
-    @series ||= Zakat::WealthSeries.new(
-      accounts: accounts,
-      treatments: settings.transform_values(&:to_treatment),
-      currency: currency,
-      start_date: history_start,
-      end_date: as_of
+    Result.new(
+      status: status, profile: @profile, as_of: @as_of, currency: pool.currency, expected: expected,
+      hawls: @profile.hawls.order(:due_on, :lot_key).to_a, blockers: blockers, explanation: explanation,
+      day: day, plans: engine.plans, decisions: engine.decisions
     )
-  end
-
-  def tracker
-    @tracker ||= Zakat::HawlTracker.new(
-      points: series.points,
-      nisab: nisab.amount,
-      method: profile.hawl_method,
-      due_date_for: ->(date) { profile.due_date_for(date) }
-    )
-  end
-
-  def current_wealth
-    Money.new(series.total_on(as_of), currency)
-  end
-
-  def above_nisab?
-    current_wealth.amount >= nisab.amount
-  end
-
-  def current_hawl
-    tracker.current
-  end
-
-  # Hawls that reached their anniversary with the nisab, newest first.
-  def completed_hawls
-    tracker.completed.reverse
-  end
-
-  def hawls
-    tracker.hawls.reverse
-  end
-
-  # What will be due at the end of the current hawl if wealth stays as it is
-  # today; zero when wealth is below the nisab.
-  def expected_zakat
-    return Money.new(0, currency) unless above_nisab?
-
-    Money.new(current_wealth.amount * rate, currency)
-  end
-
-  def zakat_for(hawl)
-    Money.new(hawl.wealth_at_end * rate, currency)
-  end
-
-  def days_remaining
-    current_hawl && (current_hawl.due_date - as_of).to_i
-  end
-
-  # How each account adds to or takes from net zakatable wealth on a day.
-  def lines_on(date)
-    contributions = series.contributions_on(date).index_by(&:account_id)
-
-    accounts.filter_map do |account|
-      contribution = contributions[account.id]
-      next if contribution.nil?
-
-      setting = settings[account.id]
-      Line.new(
-        account: account,
-        setting: setting,
-        treatment: setting.to_treatment,
-        balance: Money.new(contribution.balance, account.currency),
-        contribution: Money.new(contribution.amount, currency)
-      )
-    end
-  end
-
-  # Net zakatable wealth at the end of each month since the current hawl began
-  # (or over the last year without one), and the zakat it would carry if the
-  # year closed then.
-  def monthly_breakdown
-    first = current_hawl&.start_date || (as_of << 12)
-    first = [ first, history_start ].max
-    month_ends(first).map do |date|
-      wealth = series.total_on(date)
-      Month.new(
-        date: date,
-        wealth: Money.new(wealth, currency),
-        above_nisab: wealth >= nisab.amount,
-        zakat_if_due: Money.new(wealth >= nisab.amount ? wealth * rate : 0, currency)
-      )
-    end
-  end
-
-  def accounts_missing_rate
-    ids = series.accounts_missing_rate
-    accounts.select { |account| ids.include?(account.id) }
-  end
-
-  def history_start
-    @history_start ||= begin
-      earliest = Balance.where(account_id: accounts.map(&:id)).minimum(:date)
-      floor = as_of - Zakat::LOOKBACK_DAYS
-      [ earliest || as_of, floor ].max
-    end
-  end
-
-  def hijri(date)
-    Zakat::HijriDate.from_date(date)
   end
 
   private
-    def month_ends(first)
-      dates = []
-      date = first.end_of_month
-      while date < as_of
-        dates << date
-        date = (date + 1).end_of_month
+    def status_for(blockers)
+      kinds = blockers.map(&:kind)
+      if kinds.include?(:needs_input) then :needs_input
+      elsif kinds.include?(:price_hold) then :held
+      elsif kinds.include?(:unsupported) then :partial
+      else :final
       end
-      dates << as_of
+    end
+
+    # 2.5% of the pool while a hawl runs; nothing when none does; unknown
+    # (nil) while today's prices are held.
+    def expected(policy, engine, day)
+      return nil if day.held?
+      return BigDecimal("0") if engine.plans.none? { |plan| plan.state == "running" }
+
+      policy.zakat_on([ day.zakatable_value, BigDecimal("0") ].max)
+    end
+
+    def line_blockers(day)
+      unresolved = day.lines.select { |line| %i[needs_input unsupported].include?(line.status) && line.material? }
+      questions = unresolved.select { |line| line.status == :needs_input }
+      unanswered_shares = unanswered_share_ids(questions.map(&:account_id))
+
+      unresolved.map do |line|
+        if line.status == :needs_input
+          rule = unanswered_shares.include?(line.account_id) ? "share_percent" : "category"
+          Blocker.new(kind: :needs_input, account_id: line.account_id, rule: rule, date: day.date)
+        else
+          Blocker.new(kind: :unsupported, account_id: line.account_id, rule: line.decision&.rule_key, date: day.date)
+        end
+      end
+    end
+
+    # Accounts the user has not stated a share of: shared with them, with
+    # no saved setting.
+    def unanswered_share_ids(account_ids)
+      return [] if account_ids.empty?
+
+      answered = Zakat::AccountSetting.where(user: @user, account_id: account_ids).pluck(:account_id)
+      owned = Account.where(id: account_ids, owner_id: @user.id).pluck(:id)
+      account_ids - answered - owned
+    end
+
+    def engine_blockers(engine, day)
+      blockers = engine.needs_input.map { |rule| Blocker.new(kind: :needs_input, account_id: nil, rule: rule.to_s, date: nil) }
+      blockers << Blocker.new(kind: :price_hold, account_id: nil, rule: "as_of", date: day.date) if day.held?
+      blockers << Blocker.new(kind: :price_hold, account_id: nil, rule: "due_date", date: engine.held_on) if engine.held_on
+      blockers += engine.unsupported.map { |key| Blocker.new(kind: :unsupported, account_id: nil, rule: key, date: nil) }
+      if day.flags.include?(:unsupported) && day.nisab_test.nil? && !day.held?
+        blockers << Blocker.new(kind: :unsupported, account_id: nil, rule: "combine", date: day.date)
+      end
+      blockers
+    end
+
+    def not_enrolled
+      Result.new(status: :not_enrolled, profile: nil, as_of: @as_of, currency: nil, expected: nil, hawls: [],
+                 blockers: [], explanation: nil, day: nil, plans: [], decisions: [])
     end
 end

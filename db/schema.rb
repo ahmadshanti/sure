@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3209,7 +3209,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.string "state", default: "running", null: false
     t.datetime "updated_at", null: false
     t.index ["continued_from_id"], name: "index_zakat_hawls_on_continued_from_id"
-    t.index ["profile_id", "lot_key", "started_on"], name: "index_zakat_hawls_on_profile_id_and_lot_key_and_started_on", unique: true
+    t.index ["profile_id", "madhhab", "lot_key", "started_on"], name: "index_zakat_hawls_on_profile_madhhab_lot_start", unique: true
     t.index ["profile_id"], name: "index_zakat_hawls_on_profile_id"
     t.index ["state", "due_on"], name: "index_zakat_hawls_on_state_and_due_on"
     t.check_constraint "amount_due IS NULL OR amount_due >= 0::numeric", name: "zakat_hawls_amount_due_not_negative"
@@ -3251,6 +3251,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.datetime "enrolled_at", null: false
     t.string "hanafi_nisab_metal"
     t.string "madhhab", null: false
+    t.date "nisab_reached_on"
     t.string "policy_version", default: "v1", null: false
     t.datetime "updated_at", null: false
     t.uuid "user_id", null: false
