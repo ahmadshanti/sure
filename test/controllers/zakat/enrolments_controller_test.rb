@@ -18,6 +18,15 @@ class Zakat::EnrolmentsControllerTest < ActionDispatch::IntegrationTest
     assert profile.enrolled?
   end
 
+  test "with nothing to review, the dashboard still says zakat is on" do
+    post zakat_enrolment_url, params: { zakat_profile: { madhhab: "maliki", confirmed: "1" } }
+    follow_redirect!
+
+    assert_redirected_to zakat_url
+    follow_redirect!
+    assert_equal I18n.t("zakat.enrolments.create.success"), flash[:notice]
+  end
+
   test "enrolling as Hanafi needs a nisab metal" do
     post zakat_enrolment_url, params: { zakat_profile: { madhhab: "hanafi", confirmed: "1" } }
 
