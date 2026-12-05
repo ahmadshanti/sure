@@ -109,6 +109,29 @@ class Zakat::PolicyFilesTest < ActiveSupport::TestCase
     end
   end
 
+  # Users see citations only (team decision 2026-12-05). An adopted entry
+  # whose citation names the team, a policy key, the app or a missing text
+  # carries a display_citation with the nearest real source instead.
+  READS_ODDLY = [
+    /team|cautious|mufti|adopt/i, /\b[a-z_]+\.[a-z_]+\b/, /text found|fatwa body found|not read|verify page/i,
+    /\bSure\b|\bapp\b|tool summary/i, /\A[^(]*\)/
+  ].freeze
+
+  test "every adopted ruling shows users a source, never the team or an internal note" do
+    odd = Zakat::MADHHABS.flat_map do |madhhab|
+      policy = Zakat::Madhhab::Policy.for(madhhab)
+      ruling_entries(madhhab).filter_map do |path, entry|
+        next unless entry["status"] == "adopted"
+
+        label = policy.decision(path).label.to_s
+        next if label.match?(/\AGeneral rule of the \w+ school; see docs\/zakat\.md\z/)
+        "#{madhhab}: #{path} => #{label.inspect}" if label.blank? || READS_ODDLY.any? { |pattern| label.match?(pattern) }
+      end
+    end
+
+    assert_empty odd, odd.join("\n")
+  end
+
   private
     def policy_file(madhhab)
       YAML.safe_load_file(Rails.root.join("config/zakat/policies/v1/#{madhhab}.yml"))

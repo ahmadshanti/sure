@@ -39,7 +39,7 @@ class Zakat::Madhhab::Policy < Zakat::Madhhab::Base
     return Zakat::Decision.unsupported(key.to_s) unless status
 
     Zakat::Decision.new(rule_key: key.to_s, status: status, value: entry["rule"], citation: entry["citation"],
-                        basis: entry["basis"], note: entry["note"])
+                        basis: entry["basis"], note: entry["note"], display_citation: entry["display_citation"])
   end
 
   def rate

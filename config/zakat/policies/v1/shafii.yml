@@ -39,6 +39,7 @@ combine:
   cash_with_metals:
     rule: with_gold_only        # paper money is measured by gold (team), and gold does not combine with silver
     citation: { book: "Follows nisab.paper_money_metal + combine.gold_silver (Rawda 2/257)", ref: "-" }
+    display_citation: "Rawdat al-Talibin 2/257 (matrix A6)"
     status: adopted
   trade_goods_with_cash:
     rule: by_value_in_purchase_currency
@@ -79,6 +80,7 @@ hawl:
   realised_profit_held:
     rule: joins_principal       # the azhar gives it its own hawl; joining is the cautious choice (zakat falls due sooner)
     citation: { book: "Team decision 2026-12-05; known limit in docs/zakat.md", ref: "-" }
+    display_citation: "Mughni al-Muhtaj 2/107-108; Rawdat al-Talibin 2/273 (matrix B6)"
     status: adopted
   momentary_dip_tolerance:
     rule: none_beyond_end_of_day   # Sure stores one balance per day: any end-of-day balance below the nisab breaks
@@ -120,16 +122,19 @@ lots:
   transfer_in_from_uncounted:
     rule: growth_of_open_lots   # a transfer from a pension, home or other uncounted account joins the open lots
     citation: { book: "Team: cautious option (joining makes zakat due sooner); no Shafi'i text found", ref: "-" }
+    display_citation: "Mughni al-Muhtaj 2/107-108; Rawdat al-Talibin 2/273 (matrix B6)"
     status: adopted
     basis: cautious
     note: "needs mufti review"
   value_changes:
     rule: proportional_to_lot_value   # FX, gold/silver price and market moves: growth follows the money it grew on
     citation: { book: "Team decision 2026-12-05", ref: "-" }
+    display_citation: "Mughni al-Muhtaj 2/107-108; Rawdat al-Talibin 2/273 (profit joins its principal's hawl; matrix B6)"
     status: adopted
   investment_gains:
     rule: proportional_to_lot_value
     citation: { book: "Team decision 2026-12-05", ref: "-" }
+    display_citation: "Mughni al-Muhtaj 2/107-108; Rawdat al-Talibin 2/273 (profit joins its principal's hawl; matrix B6)"
     status: adopted
 
 assets:
@@ -144,6 +149,7 @@ assets:
   rent_income:
     rule: separate_hawl_from_receipt
     citation: { book: "IIFA Res. 2; follows hawl.acquired_wealth", ref: "al-Majmu' 5/364-365" }
+    display_citation: "IIFA Res. 2; al-Majmu' 5/364-365"
     status: adopted
   investment_trading:
     rule: market_value
@@ -183,6 +189,7 @@ payment:
   overpayment_carry_forward:
     rule: false                 # counts only if recorded as an advance, within early_payment_limit
     citation: { book: "Follows payment.early_payment_limit (Rawda 2/212)", ref: "-" }
+    display_citation: "Rawdat al-Talibin 2/212 (matrix F2)"
     status: adopted
 
 arrears:
@@ -198,6 +205,7 @@ arrears:
 loss_after_due:
   rule: liable_if_delayed_after_ability_else_drops
   citation: { book: "Tuhfat al-Muhtaj (tool summary)", ref: "3/298-302" }
+  display_citation: "Tuhfat al-Muhtaj 3/298-302 (matrix F5)"
   status: adopted
 
 out_of_scope: [jewellery, gemstones, livestock, crops, khulta]

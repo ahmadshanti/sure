@@ -57,4 +57,17 @@ class Zakat::EnrolmentsControllerTest < ActionDispatch::IntegrationTest
     assert profile.reload.enrolled?
     assert_equal "hanbali", profile.madhhab
   end
+
+  test "opting in again with another madhhab is refused while a hawl is due" do
+    profile = zakat_profile(:maliki)
+    profile.update!(disabled_at: Time.current)
+    profile.hawls.create!(madhhab: "maliki", policy_version: "v1", started_on: Date.current - 400, state: "due")
+
+    post zakat_enrolment_url, params: { zakat_profile: { madhhab: "hanbali", confirmed: "1" } }
+
+    assert_response :unprocessable_entity
+    assert_match I18n.t("zakat.enrolments.create.obligation_pending"), response.body
+    assert_equal "maliki", profile.reload.madhhab
+    assert_not profile.enrolled?
+  end
 end

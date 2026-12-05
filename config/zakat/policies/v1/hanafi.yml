@@ -101,6 +101,7 @@ assets:
   rent_income:
     rule: counted_as_cash_when_received   # joins the running hawl like other acquired money
     citation: { book: "Follows hawl.acquired_wealth; IIFA Res. 2", ref: "Radd (OpenITI) 2/288" }
+    display_citation: "IIFA Res. 2; Radd al-Muhtar (OpenITI) 2/288 (matrix B5)"
     status: adopted
   investment_trading:
     rule: market_value
@@ -126,6 +127,7 @@ assets:
   trade_goods_valuation:
     rule: market_value_on_due_date
     citation: { book: "Radd al-Muhtar (valuation currency CONFLICT 2/298 vs 2/303); app values in the user's currency", ref: "2/298, 2/303" }
+    display_citation: "Radd al-Muhtar 2/298, 2/303 (matrix G4)"
     status: adopted
 
 payment:
@@ -159,6 +161,7 @@ arrears:
 loss_after_due:
   rule: drops_if_destroyed_without_consumption
   citation: { book: "Team adoption of the prevailing Hanafi view", ref: "not in the matrix" }
+  display_citation: "General rule of the Hanafi school; see docs/zakat.md"
   status: adopted
   note: "Needs a Hanafi text or mufti review; the app only records it as a user-declared cancellation."
 

@@ -41,6 +41,7 @@ combine:
   cash_with_metals:
     rule: by_parts              # cash converted to gold grams on the due date, then by parts
     citation: { book: "Follows paper_money_metal + combine.gold_silver", ref: "-" }
+    display_citation: "Hashiyat al-Dasuqi 1/454, 1/474 (Maliki supplement A6, A7)"
     status: adopted
   trade_goods_with_cash:
     rule: by_value              # the mudir's valued stock is added to his cash
@@ -99,21 +100,25 @@ lots:
   transfer_in_from_personal_use:
     rule: new_lot_from_receipt  # the price of sold qinya starts its own hawl
     citation: { book: "al-Sharh al-Kabir (personal-use sale price: separate hawl from receipt); a Sure transfer from a personal-use account read as that price", ref: "1/462" }
+    display_citation: "al-Sharh al-Kabir with Hashiyat al-Dasuqi 1/462 (sale price of personal-use goods starts a new hawl; Maliki supplement B3)"
     status: adopted
     note: "needs mufti review"
   transfer_in_from_uncounted:
     rule: growth_of_open_lots   # pension withdrawals and the like join the open lots
     citation: { book: "Team: cautious option (joining makes zakat due sooner); no text found for these sources", ref: "-" }
+    display_citation: "Hashiyat al-Dasuqi 1/460-463; al-Dhakhira 3/32-34 (Maliki supplement E)"
     status: adopted
     basis: cautious
     note: "needs mufti review"
   value_changes:
     rule: proportional_to_lot_value   # FX, gold/silver price and market moves: growth follows the money it grew on
     citation: { book: "Team decision 2026-12-05", ref: "-" }
+    display_citation: "Hashiyat al-Dasuqi 1/461-462 (profit joins its principal's hawl; matrix B6)"
     status: adopted
   investment_gains:
     rule: proportional_to_lot_value
     citation: { book: "Team decision 2026-12-05", ref: "-" }
+    display_citation: "Hashiyat al-Dasuqi 1/461-462 (profit joins its principal's hawl; matrix B6)"
     status: adopted
 
 assets:
@@ -157,6 +162,7 @@ assets:
   trade_goods_trader_type:
     rule: mudir                 # valued and counted every year
     citation: { book: "Team: cautious option. Mudir values yearly, muhtakir pays once on sale (al-Sharh al-Kabir with Dasuqi); Sure cannot tell them apart", ref: "1/471-475" }
+    display_citation: "al-Sharh al-Kabir with Hashiyat al-Dasuqi 1/471-475 (mudir and muhtakir; Maliki supplement D6)"
     status: adopted
     basis: cautious
     note: "needs mufti review"
@@ -250,6 +256,7 @@ detail:
     paper_money_with_metals:
       rule: convert_cash_to_gold_grams_at_due_date_price_then_by_parts
       citation: { book: "none (follows paper_money_nisab_metal + combine.gold_silver)", ref: "-" }
+      display_citation: "Hashiyat al-Dasuqi 1/454, 1/474 (Maliki supplement A6, A7)"
       status: adopted
 
   hawl:
@@ -260,6 +267,7 @@ detail:
     momentary_dip_tolerance:
       rule: none                # any end-of-day balance below nisab is a dip
       citation: { book: "no Maliki tolerance text found", ref: "-" }
+      display_citation: "al-Dhakhira 3/34; Hashiyat al-Dasuqi 1/460, 1/462 (Maliki supplement B1)"
       status: adopted
     dip_restored_by_ribh:
       rule: keep_original_hawl_date
@@ -400,6 +408,7 @@ detail:
     mortgage_and_car_loan:
       rule: outstanding_principal_plus_accrued_amounts_only
       citation: { book: "analogy from deferred-debt rule; no Maliki fatwa body found", ref: "-" }
+      display_citation: "Hashiyat al-Dasuqi 1/480-481 (deferred debts at full face value; Maliki supplement C2)"
       status: adopted
 
   jewellery:
@@ -574,12 +583,12 @@ detail:
 
   # Previously unsupported: closed by the team rule "prevailing Maliki view" (2026-12-05).
   adopted_general_rules:
-    mixed_mudir_muhtakir_trader: { rule: each_part_own_rule_if_equal_or_mostly_held_else_all_mudir, citation: { book: "Khalil matn (verify page, Dasuqi ~1/475)" }, status: adopted }
+    mixed_mudir_muhtakir_trader: { rule: each_part_own_rule_if_equal_or_mostly_held_else_all_mudir, citation: { book: "Khalil matn (verify page, Dasuqi ~1/475)" }, status: adopted, display_citation: "Mukhtasar Khalil with Hashiyat al-Dasuqi 1/471-475 (Maliki supplement D6)" }
     # No Maliki text settles these; the basis is the team rule, with the nearest passage the supplement discusses.
     trade_stock_price_basis: { rule: current_market_sale_price_on_valuation_day, citation: { book: "Team rule: prevailing Maliki view; valuation at hawl end in Mawahib al-Jalil and Dasuqi", ref: "Mawahib 2/320; Dasuqi 1/474-475" }, status: adopted }
     residence_surplus_quantification: { rule: residence_not_used_to_offset_debt, citation: { book: "Team rule: prevailing Maliki view; al-Dardir on a home with no surplus (Dasuqi)", ref: "1/482-483" }, status: adopted, note: "Sure does not store a surplus value" }
     future_interest_or_murabaha_profit_as_debt: { rule: not_counted, citation: { book: "Team rule: prevailing Maliki view; the text counts only debt already in the dhimma (Dasuqi)", ref: "1/480-483" }, status: adopted }
-    debt_arising_mid_year_effect_on_hawl: { rule: debt_tested_on_due_date_only, citation: { book: "Team rule: prevailing Maliki view; no Maliki text found (supplement B2)", ref: "related: Dasuqi 1/480" }, status: adopted }
+    debt_arising_mid_year_effect_on_hawl: { rule: debt_tested_on_due_date_only, citation: { book: "Team rule: prevailing Maliki view; no Maliki text found (supplement B2)", ref: "related: Dasuqi 1/480" }, status: adopted, display_citation: "Hashiyat al-Dasuqi 1/480 (Maliki supplement B2)" }
     early_payment_month_definition: { rule: lunar_month, citation: { book: "Team rule: lunar only; one-month limit in Dasuqi", ref: "1/473, 1/501" }, status: adopted, note: "team rule: lunar only" }
     doubt_whether_or_how_much_paid: { rule: only_recorded_payments_count, citation: { book: "Team rule: prevailing Maliki view; a shortfall stays a debt (Dasuqi)", ref: "1/481" }, status: adopted }
     paper_currency_as_metal_for_cross_payment_rate: { rule: payment_day_rate_for_payment_conversion_only, citation: { book: "Khalil matn with Dasuqi (mashhur); team rule fixes the obligation on the due date", ref: "1/499" }, status: adopted }

@@ -189,6 +189,7 @@ en:
       create:
         success: Zakat is on.
         confirmation_required: Confirm that you want Sure to work out your zakat.
+        obligation_pending: A zakat year is due and not fixed yet. You can change the madhhab once its obligation is fixed.
     account_settings:
       update:
         success: Answer for %{account} saved.

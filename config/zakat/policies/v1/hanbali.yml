@@ -105,28 +105,33 @@ debts:
   lot_order:
     rule: newest_lot_first
     citation: { book: "Team decision 2026-12-05, following the Maliki rule (Hashiyat al-Dasuqi)", ref: "1/484" }
+    display_citation: "Hashiyat al-Dasuqi 1/484 (the Maliki rule, applied by analogy)"
     status: adopted
 
 lots:
   transfer_in_from_uncounted:
     rule: growth_of_open_lots   # a transfer from a pension, home or other uncounted account joins the open lots
     citation: { book: "Team: cautious option (joining makes zakat due sooner); no Hanbali text found", ref: "-" }
+    display_citation: "Kashshaf al-Qina' 2/177 (matrix B6)"
     status: adopted
     basis: cautious
     note: "needs mufti review"
   value_changes:
     rule: proportional_to_lot_value   # FX, gold/silver price and market moves: growth follows the money it grew on
     citation: { book: "Team decision 2026-12-05", ref: "-" }
+    display_citation: "Kashshaf al-Qina' 2/177 (profit joins its principal's hawl; matrix B6)"
     status: adopted
   investment_gains:
     rule: proportional_to_lot_value
     citation: { book: "Team decision 2026-12-05", ref: "-" }
+    display_citation: "Kashshaf al-Qina' 2/177 (profit joins its principal's hawl; matrix B6)"
     status: adopted
 
 assets:
   personal_use:
     rule: excluded
     citation: { book: "Team adoption (Hanbali text not read; excluded in the other three schools)", ref: "matrix D7" }
+    display_citation: "Radd al-Muhtar 2/264; al-Jaziri 1/552; Rawdat al-Talibin 2/266 (matrix D7)"
     status: adopted
   rental_property:
     rule: building_excluded
@@ -135,6 +140,7 @@ assets:
   rent_income:
     rule: separate_hawl_from_receipt
     citation: { book: "IIFA Res. 2; follows hawl.acquired_wealth", ref: "Kashshaf 2/176-177" }
+    display_citation: "IIFA Res. 2; Kashshaf al-Qina' 2/176-177"
     status: adopted
   investment_trading:
     rule: market_value
@@ -175,6 +181,7 @@ payment:
   overpayment_carry_forward:
     rule: false                 # counts only if recorded as an advance, within early_payment_limit
     citation: { book: "Follows payment.early_payment_limit", ref: "-" }
+    display_citation: "IslamOnline (matrix F2)"
     status: adopted
 
 arrears:
@@ -185,11 +192,13 @@ arrears:
   prior_zakat_reduces_later_base:
     rule: true
     citation: { book: "Follows debts.owed_by_payer (Zawa'id p. 209); Ibn 'Uthaymin: a year below nisab owes nothing", ref: "IslamQA 69940" }
+    display_citation: "Kitab al-Zawa'id p. 209; Ibn 'Uthaymin via IslamQA 69940"
     status: adopted
 
 loss_after_due:
   rule: stays_owed
   citation: { book: "Team adoption; follows payment.timing (fawr) and arrears.stays_owed", ref: "al-Insaf 3/186" }
+  display_citation: "al-Insaf 3/186"
   status: adopted
   note: "Needs a Hanbali text or mufti review; the app only records it as a user-declared cancellation."
 

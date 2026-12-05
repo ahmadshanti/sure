@@ -248,7 +248,8 @@ class Zakat::HawlEngineTest < ActiveSupport::TestCase
     decision = run_engine(profile).decisions.find { |d| d.rule_key == "lots.value_changes" }
 
     assert decision.adopted?
-    assert_nil decision.label, "a team-decision citation is not shown to the user"
+    assert_equal decision.display_citation, decision.label, "users see the nearest source, never the team decision"
+    assert_no_match(/team/i, decision.label)
   end
 
   test "a back-dated entry 8 months ago moves the running hawl after a re-run" do

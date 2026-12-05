@@ -97,12 +97,12 @@ class Zakat::Madhhab::PolicyTest < ActiveSupport::TestCase
   end
 
   test "a citation clause naming the team, the cautious option or mufti review is not shown" do
-    maliki = Zakat::Madhhab::Policy.for(:maliki)
+    hanbali = Zakat::Madhhab::Policy.for(:hanbali)
     shafii = Zakat::Madhhab::Policy.for(:shafii)
 
-    assert_equal "Mudir values yearly, muhtakir pays once on sale (al-Sharh al-Kabir with Dasuqi); Sure cannot tell them apart, 1/471-475",
-                 maliki.decision("assets.trade_goods_trader_type").label
-    assert_nil shafii.decision("lots.value_changes").label
+    assert_equal "Islamweb (4.25 g mithqal), matrix contemporary table: gram weights", hanbali.decision("nisab.gold_grams").label
+    assert_equal "Mughni al-Muhtaj 2/107-108; Rawdat al-Talibin 2/273 (profit joins its principal's hawl; matrix B6)",
+                 shafii.decision("lots.value_changes").label, "a team-only citation shows its display citation"
   end
 
   test "no label in any policy names the team, the cautious option, adoption or mufti review" do
