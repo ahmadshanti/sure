@@ -24,6 +24,15 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "#zakat-dashboard", count: 0
   end
 
+  test "the opt-in offers each madhhab as a choice that says what it changes" do
+    get zakat_url
+
+    Zakat::MADHHABS.each do |madhhab|
+      assert_select "input[type=radio][name='zakat_profile[madhhab]'][value=?]", madhhab
+      assert_select "[data-zakat-madhhab-choice=?]", madhhab, text: /#{Regexp.escape(I18n.t("zakat.opt_in.madhhab_choices.#{madhhab}"))}/
+    end
+  end
+
   test "an enrolled user sees the status, the five figures and the payment form" do
     zakat_profile(:maliki)
 

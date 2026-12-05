@@ -83,6 +83,11 @@ en:
         confirm: Step 3 - confirm
       madhhab: Madhhab
       madhhab_hint: The rulings of this school decide how your wealth is counted. You can change it later in the settings.
+      madhhab_choices:
+        hanafi: Your zakat year only ends early if you lose everything. Debts you owe reduce your zakat. You choose gold or silver for the nisab.
+        maliki: Your wealth must stay above the nisab all year. New money starts its own year. Debts reduce zakat on cash and trade goods.
+        shafii: Your wealth must stay above the nisab all year. Debts you owe don't reduce your zakat.
+        hanbali: Your wealth must stay above the nisab all year, with a tiny shortfall excused. Debts you owe reduce your zakat.
       metal: Nisab metal (Hanafi only)
       metal_hint: Hanafi scholars measure paper money against gold or silver. Maliki, Shafi'i and Hanbali users use gold.
       metal_blank: Choose a metal
