@@ -1,0 +1,165 @@
+# config/zakat/policies/v1/hanafi.yml
+# Source: docs/zakat-research/en/04-madhhab-ruling-matrix.md (Hanafi column) and its
+# contemporary table. status: documented = a Hanafi text states it; adopted = the team
+# applies the prevailing view where sources disagree or are silent (team rule 2026-12-05).
+# Radd = Radd al-Muhtar (Halabi pages; print check pending).
+madhhab: hanafi
+version: 1
+
+rate:
+  rule: 0.025
+  citation: { book: "Radd al-Muhtar", ref: "2/298" }
+  status: documented
+calendar:
+  rule: lunar
+  citation: { book: "Radd al-Muhtar", ref: "2/294-295" }
+  status: documented
+
+nisab:
+  gold_grams:
+    rule: 85
+    citation: { book: "Team decision; Islamweb (4.25 g mithqal)", ref: "matrix contemporary table: gram weights" }
+    status: adopted
+    note: "Hanafi-affiliated Patel uses 87.48 g / 612.36 g; the team fixed 85 / 595 for all schools."
+  silver_grams:
+    rule: 595
+    citation: { book: "Team decision; Islamweb (2.975 g dirham)", ref: "matrix contemporary table: gram weights" }
+    status: adopted
+  paper_money_metal:
+    rule: user_choice           # gold | silver, stored in zakat_profiles.hanafi_nisab_metal
+    citation: { book: "Team decision with mufti consultations; Patel (Hanafi) uses silver", ref: "matrix contemporary table: paper money" }
+    status: adopted
+  shortfall:
+    rule: exact                 # any shortfall means no zakat
+    citation: { book: "Radd al-Muhtar", ref: "2/295" }
+    status: documented
+
+combine:
+  gold_silver:
+    rule: by_value              # Abu Hanifa (matn); the Sahibayn combine by parts
+    citation: { book: "Radd al-Muhtar", ref: "2/303" }
+    status: documented
+  cash_with_metals:
+    rule: by_value              # gold, silver, money and trade goods are one genus
+    citation: { book: "Radd al-Muhtar", ref: "2/293, 2/303" }
+    status: documented
+  trade_goods_with_cash:
+    rule: by_value
+    citation: { book: "Radd al-Muhtar", ref: "2/293, 2/303" }
+    status: documented
+
+hawl:
+  nisab_persistence:
+    rule: ends_only             # nisab needed at the start and the end; a mid-year dip does no harm
+    citation: { book: "Radd al-Muhtar; Bidayat al-Mujtahid", ref: "2/302; 2/33" }
+    status: documented
+  break_on:
+    rule: [total_loss]
+    citation: { book: "Radd al-Muhtar", ref: "2/302" }
+    status: documented
+  debt_arising_mid_year:
+    rule: does_not_break
+    citation: { book: "Radd al-Muhtar (majority; Zufar dissents)", ref: "2/264" }
+    status: documented
+  acquired_wealth:
+    rule: join_current_hawl     # salary, gift, inheritance of the same genus join the running hawl
+    citation: { book: "Radd al-Muhtar (OpenITI); al-Jaziri", ref: "2/288; 1/554" }
+    status: documented
+  profit_joins_principal:
+    rule: true
+    citation: { book: "Radd al-Muhtar (OpenITI)", ref: "2/288" }
+    status: documented
+
+debts:
+  owed_by_payer:
+    rule: deduct                # debts with a human claimant (zakat arrears included); not vows or kaffara
+    citation: { book: "Radd al-Muhtar", ref: "2/260-261, 2/263" }
+    status: documented
+  deduction_order:
+    rule: [cash, trade_goods]   # never the home or clothing
+    citation: { book: "Radd al-Muhtar", ref: "2/264" }
+    status: documented
+  deferred:
+    rule: full_outstanding
+    citation: { book: "Mufti Zakaria Makada (Hanafi), Muftionline; Radd al-Muhtar on deferred mahr", ref: "matrix C2 + contemporary table: long-term debts; Radd 2/261" }
+    status: adopted
+    note: "Intra-school dispute on deferred debt; the Hanafi-affiliated fatwa read says all debts are deducted."
+  offset_with_non_zakatable_assets:
+    rule: false                 # debt is never charged to the home or clothing
+    citation: { book: "Radd al-Muhtar", ref: "2/264" }
+    status: documented
+
+assets:
+  personal_use:
+    rule: excluded
+    citation: { book: "Radd al-Muhtar", ref: "2/264" }
+    status: documented
+  rental_property:
+    rule: building_excluded
+    citation: { book: "Radd al-Muhtar (renting ends trade status); IIFA Res. 2", ref: "2/272" }
+    status: documented
+  rent_income:
+    rule: counted_as_cash_when_received   # joins the running hawl like other acquired money
+    citation: { book: "Follows hawl.acquired_wealth; IIFA Res. 2", ref: "Radd (OpenITI) 2/288" }
+    status: adopted
+  investment_trading:
+    rule: market_value
+    citation: { book: "IIFA Res. 28 (3/4)", ref: "matrix contemporary table: shares" }
+    status: adopted
+  investment_holding:
+    rule: dividends_only        # Sure has no company asset data, so IIFA 121's fallback applies
+    citation: { book: "IIFA Res. 121 (3/13); Darul Iftaa Leicester (Hanafi)", ref: "matrix contemporary table: shares" }
+    status: adopted
+  retirement_locked:
+    rule: excluded
+    citation: { book: "IIFA Res. 143; Darul Uloom Deoband (Hanafi)", ref: "matrix contemporary table: pensions" }
+    status: adopted
+  retirement_withdrawable:
+    rule: full_balance
+    citation: { book: "IIFA Res. 143 (savings under the employee's control)", ref: "matrix contemporary table: pensions" }
+    status: adopted
+  crypto:
+    rule: market_value_as_trade_goods
+    citation: { book: "Team adoption; IIFA Res. 237 postponed the ruling", ref: "matrix contemporary table: crypto" }
+    status: adopted
+    note: "No madhhab text; needs mufti confirmation."
+  trade_goods_valuation:
+    rule: market_value_on_due_date
+    citation: { book: "Radd al-Muhtar (valuation currency CONFLICT 2/298 vs 2/303); app values in the user's currency", ref: "2/298, 2/303" }
+    status: adopted
+
+payment:
+  timing:
+    rule: fawr
+    citation: { book: "Radd al-Muhtar", ref: "2/272" }
+    status: documented
+  early_payment_limit:
+    rule: several_years         # once a nisab is owned, if the nisab is complete at hawl end
+    citation: { book: "Radd al-Muhtar", ref: "2/293" }
+    status: documented
+  overpayment_carry_forward:
+    rule: true
+    citation: { book: "Radd al-Muhtar", ref: "2/293" }
+    status: documented
+  doubt_whether_paid:
+    rule: dominant_estimate_else_pay_full
+    citation: { book: "Radd al-Muhtar", ref: "2/295" }
+    status: documented
+
+arrears:
+  stays_owed:
+    rule: true
+    citation: { book: "Radd al-Muhtar", ref: "2/260, 2/270" }
+    status: documented
+  prior_zakat_reduces_later_base:
+    rule: true
+    citation: { book: "Radd al-Muhtar", ref: "2/260" }
+    status: documented
+
+loss_after_due:
+  rule: drops_if_destroyed_without_consumption
+  citation: { book: "Team adoption of the prevailing Hanafi view", ref: "not in the matrix" }
+  status: adopted
+  note: "Needs a Hanafi text or mufti confirmation; the app only records it as a user-declared cancellation."
+
+out_of_scope: [jewellery, gemstones, livestock, crops, awqas]

@@ -1,0 +1,156 @@
+# config/zakat/policies/v1/shafii.yml
+# Source: docs/zakat-research/en/04-madhhab-ruling-matrix.md (Shafi'i column) and its
+# contemporary table. status: documented | adopted (team rule 2026-12-05: prevailing view).
+madhhab: shafii
+version: 1
+
+rate:
+  rule: 0.025
+  citation: { book: "al-Jaziri (secondary)", ref: "1/546" }
+  status: documented
+calendar:
+  rule: lunar
+  citation: { book: "Fatawa al-Subki via Dar al-Ifta 8124", ref: "1/207" }
+  status: documented
+
+nisab:
+  gold_grams:
+    rule: 85
+    citation: { book: "SeekersGuidance (Shafi'i-oriented); Islamweb", ref: "matrix contemporary table: gram weights" }
+    status: documented
+  silver_grams:
+    rule: 595
+    citation: { book: "SeekersGuidance (Shafi'i-oriented); Islamweb", ref: "matrix contemporary table: gram weights" }
+    status: documented
+  paper_money_metal:
+    rule: gold
+    citation: { book: "Team decision with mufti consultations; SeekersGuidance lists gold among options", ref: "matrix contemporary table: paper money" }
+    status: adopted
+  shortfall:
+    rule: exact                 # short by a grain means no zakat
+    citation: { book: "Rawdat al-Talibin; al-Majmu'", ref: "2/257; 6/7" }
+    status: documented
+
+combine:
+  gold_silver:
+    rule: none                  # neither metal completes the other
+    citation: { book: "Rawdat al-Talibin", ref: "2/257" }
+    status: documented
+  cash_with_metals:
+    rule: with_gold_only        # paper money is measured by gold (team), and gold does not combine with silver
+    citation: { book: "Follows nisab.paper_money_metal + combine.gold_silver (Rawda 2/257)", ref: "-" }
+    status: adopted
+  trade_goods_with_cash:
+    rule: by_value_in_purchase_currency
+    citation: { book: "Tuhfat al-Muhtaj (valuation currency); Rawdat al-Talibin", ref: "matrix G4; 2/267" }
+    status: adopted
+
+hawl:
+  nisab_persistence:
+    rule: whole_year            # a dip even for an hour cuts the hawl
+    citation: { book: "al-Majmu'; Rawdat al-Talibin", ref: "6/8; 2/257" }
+    status: documented
+  break_on:
+    rule: [below_nisab_any_time, sale_gift_or_loss, any_valid_exchange]
+    citation: { book: "al-Majmu'; Mughni al-Muhtaj", ref: "5/359; 2/78" }
+    status: documented
+  exchange_mid_year:
+    rule: restart               # trade goods bought with a cash nisab keep the cash's hawl
+    citation: { book: "Mughni al-Muhtaj", ref: "2/78; ~2/107" }
+    status: documented
+  acquired_wealth:
+    rule: separate_lot_joined_for_nisab   # own hawl, counted with existing holdings toward the nisab
+    citation: { book: "al-Majmu'", ref: "5/364-365" }
+    status: documented
+  profit_joins_principal:
+    rule: true_unless_realised_and_held   # profit converted to cash and held starts its own hawl (azhar)
+    citation: { book: "Mughni al-Muhtaj; Rawdat al-Talibin", ref: "~2/107-108; 2/273" }
+    status: documented
+  trade_goods_nisab_check:
+    rule: year_end_only
+    citation: { book: "Rawdat al-Talibin", ref: "2/267" }
+    status: documented
+
+debts:
+  owed_by_payer:
+    rule: no_deduction          # debt prevents nothing (azhar)
+    citation: { book: "Hashiyat Tuhfat al-Muhtaj via Dar al-Ifta 15928 (secondary)", ref: "3/337" }
+    status: documented
+  deferred:
+    rule: not_applicable
+    citation: { book: "Follows debts.owed_by_payer", ref: "-" }
+    status: documented
+  offset_with_non_zakatable_assets:
+    rule: not_applicable
+    citation: { book: "Follows debts.owed_by_payer", ref: "-" }
+    status: documented
+
+assets:
+  personal_use:
+    rule: excluded
+    citation: { book: "Rawdat al-Talibin (qinya is not trade goods)", ref: "2/266" }
+    status: documented
+  rental_property:
+    rule: building_excluded
+    citation: { book: "IIFA Res. 2 (2/2), 1985", ref: "matrix contemporary table: rented property" }
+    status: adopted
+  rent_income:
+    rule: separate_hawl_from_receipt
+    citation: { book: "IIFA Res. 2; follows hawl.acquired_wealth", ref: "al-Majmu' 5/364-365" }
+    status: adopted
+  investment_trading:
+    rule: market_value
+    citation: { book: "IIFA Res. 28 (3/4)", ref: "matrix contemporary table: shares" }
+    status: adopted
+  investment_holding:
+    rule: dividends_only
+    citation: { book: "IIFA Res. 121 (3/13)", ref: "matrix contemporary table: shares" }
+    status: adopted
+  retirement_locked:
+    rule: excluded
+    citation: { book: "IIFA Res. 143", ref: "matrix contemporary table: pensions" }
+    status: adopted
+  retirement_withdrawable:
+    rule: full_balance
+    citation: { book: "IIFA Res. 143", ref: "matrix contemporary table: pensions" }
+    status: adopted
+  crypto:
+    rule: market_value_as_trade_goods
+    citation: { book: "Team adoption; IIFA Res. 237 postponed the ruling", ref: "matrix contemporary table: crypto" }
+    status: adopted
+    note: "No madhhab text; needs mufti confirmation."
+  trade_goods_valuation:
+    rule: market_value_on_due_date
+    citation: { book: "Tuhfat al-Muhtaj; Rawdat al-Talibin", ref: "matrix G3; 2/212, 2/267" }
+    status: documented
+
+payment:
+  timing:
+    rule: fawr                  # liability is tied to the ability to pay
+    citation: { book: "Rawdat al-Talibin", ref: "2/273" }
+    status: adopted
+  early_payment_limit:
+    rule: 1_year
+    citation: { book: "Rawdat al-Talibin (asahh)", ref: "2/212" }
+    status: documented
+  overpayment_carry_forward:
+    rule: false                 # counts only if recorded as an advance, within early_payment_limit
+    citation: { book: "Follows payment.early_payment_limit (Rawda 2/212)", ref: "-" }
+    status: adopted
+
+arrears:
+  stays_owed:
+    rule: true
+    citation: { book: "Tuhfat al-Muhtaj (liable after ability to pay)", ref: "3/298-302" }
+    status: adopted
+  prior_zakat_reduces_later_base:
+    rule: true
+    citation: { book: "Mughni al-Muhtaj (dimar case: 'provided the zakat does not reduce the nisab')", ref: "2/122-123" }
+    status: adopted
+
+loss_after_due:
+  rule: liable_if_delayed_after_ability_else_drops
+  citation: { book: "Tuhfat al-Muhtaj (tool summary)", ref: "3/298-302" }
+  status: adopted
+
+out_of_scope: [jewellery, gemstones, livestock, crops, khulta]

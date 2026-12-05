@@ -1,0 +1,542 @@
+# config/zakat/policies/v1/maliki.yml
+# Source: docs/zakat-research/en/05-maliki-supplement.md (Maliki supplement). The engine
+# reads the keys below (same names in all four madhhab files). "detail" keeps the full
+# Maliki ruling set from the supplement for explanations and later rules.
+# status: documented | adopted (team rule 2026-12-05: prevailing Maliki view).
+madhhab: maliki
+version: 1
+
+rate:
+  rule: 0.025
+  citation: { book: "al-Sharh al-Kabir (Khalil matn)", ref: "1/455" }
+  status: documented
+calendar:
+  rule: lunar
+  citation: { book: "Ibn 'Arafa, al-Mukhtasar al-Fiqhi, via Dar al-Ifta 19862", ref: "2/16" }
+  status: documented
+
+nisab:
+  gold_grams:
+    rule: 85
+    citation: { book: "Morocco Higher Council of Ulema; UAE Council for Fatwa", ref: "24 Oct 2025; 9 Apr 2024" }
+    status: documented
+  silver_grams:
+    rule: 595
+    citation: { book: "Morocco Higher Council of Ulema; UAE Council for Fatwa", ref: "24 Oct 2025; 9 Apr 2024" }
+    status: documented
+  paper_money_metal:
+    rule: gold
+    citation: { book: "UAE Council for Fatwa; Algeria Ministry of Religious Affairs; team mufti consultations", ref: "9 Apr 2024; Jun 2026" }
+    status: adopted
+  shortfall:
+    rule: circulating_coins_count_full_else_pure_content
+    citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/454-455" }
+    status: documented
+
+combine:
+  gold_silver:
+    rule: by_parts
+    citation: { book: "al-Sharh al-Kabir; al-Dhakhira (Mudawwana); Bidayat al-Mujtahid", ref: "1/454; 3/12; 2/17" }
+    status: documented
+  cash_with_metals:
+    rule: by_parts              # cash converted to gold grams on the due date, then by parts
+    citation: { book: "Follows paper_money_metal + combine.gold_silver", ref: "-" }
+    status: adopted
+  trade_goods_with_cash:
+    rule: by_value              # the mudir's valued stock is added to his cash
+    citation: { book: "Hashiyat al-Dasuqi", ref: "1/474" }
+    status: documented
+
+hawl:
+  nisab_persistence:
+    rule: whole_year            # no tolerance for a momentary dip
+    citation: { book: "al-Dhakhira (Mudawwana); al-Sharh al-Kabir", ref: "3/34; 1/462" }
+    status: documented
+  break_on:
+    rule: [below_nisab_before_due_unless_ribh_restores, convert_to_personal_use]
+    citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/462; 1/502" }
+    status: documented
+  exchange_mid_year:
+    rule: continue_for_cash_metals_and_trade_goods   # personal-use goods sold for cash restart
+    citation: { book: "al-Dhakhira; al-Sharh al-Kabir", ref: "3/33; 1/462, 1/472" }
+    status: adopted
+  acquired_wealth:
+    rule: separate_lot          # sub-nisab lots accumulate; the hawl starts when the total reaches nisab
+    citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/461-463" }
+    status: documented
+  profit_joins_principal:
+    rule: true_even_if_principal_below_nisab
+    citation: { book: "al-Sharh al-Kabir; al-Dhakhira", ref: "1/460; 3/32" }
+    status: documented
+
+debts:
+  owed_by_payer:
+    rule: deduct                # from cash, gold, silver and trade-goods value
+    citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/458, 1/480" }
+    status: documented
+  deferred:
+    rule: full_outstanding      # counted at face value
+    citation: { book: "Khalil matn with Dasuqi (Ibn Yunus)", ref: "1/480-481" }
+    status: documented
+  offset_with_non_zakatable_assets:
+    rule: true                  # sellable non-basic goods held a lunar year absorb the debt first
+    citation: { book: "Khalil matn with Dardir and Dasuqi", ref: "1/482-483" }
+    status: documented
+
+assets:
+  personal_use:
+    rule: excluded
+    citation: { book: "al-Sharh al-Kabir", ref: "1/462, 1/471" }
+    status: documented
+  rental_property:
+    rule: building_excluded
+    citation: { book: "al-Sharh al-Kabir; Mawahib al-Jalil (Ibn Rushd)", ref: "1/471; 2/323" }
+    status: documented
+  rent_income:
+    rule: separate_hawl_from_receipt
+    citation: { book: "al-Sharh al-Kabir; Mawahib al-Jalil", ref: "1/460, 1/464; 2/306" }
+    status: documented
+  investment_trading:
+    rule: market_value
+    citation: { book: "IIFA Res. 28 (3/4)", ref: "matrix contemporary table: shares" }
+    status: adopted
+  investment_holding:
+    rule: dividends_only
+    citation: { book: "IIFA Res. 121 (3/13)", ref: "matrix contemporary table: shares" }
+    status: adopted
+  retirement_locked:
+    rule: excluded
+    citation: { book: "IIFA Res. 143", ref: "matrix contemporary table: pensions" }
+    status: adopted
+  retirement_withdrawable:
+    rule: full_balance
+    citation: { book: "IIFA Res. 143", ref: "matrix contemporary table: pensions" }
+    status: adopted
+  crypto:
+    rule: market_value_as_trade_goods
+    citation: { book: "Team adoption; IIFA Res. 237 postponed the ruling", ref: "matrix contemporary table: crypto" }
+    status: adopted
+    note: "No madhhab text; needs mufti confirmation."
+  trade_goods_valuation:
+    rule: market_value_on_due_date
+    citation: { book: "Mawahib al-Jalil (Mudawwana); Hashiyat al-Dasuqi", ref: "2/320; 1/474" }
+    status: documented
+
+payment:
+  timing:
+    rule: fawr
+    citation: { book: "Khalil matn with Dardir and Dasuqi", ref: "1/500" }
+    status: documented
+  early_payment_limit:
+    rule: 1_month               # beyond one month an early payment does not count
+    citation: { book: "al-Sharh al-Kabir with Dasuqi (mu'tamad)", ref: "1/502" }
+    status: documented
+  overpayment_carry_forward:
+    rule: false
+    citation: { book: "Inferred from the intention rule and the one-month limit", ref: "Dasuqi 1/500, 1/502" }
+    status: adopted
+
+arrears:
+  stays_owed:
+    rule: true
+    citation: { book: "Khalil matn", ref: "1/481" }
+    status: documented
+  prior_zakat_reduces_later_base:
+    rule: true                  # unless offset by non-zakatable goods
+    citation: { book: "Khalil matn with Dasuqi", ref: "1/480-481; 1/483" }
+    status: documented
+
+loss_after_due:
+  rule: drops_if_no_negligence_and_payment_not_yet_possible
+  citation: { book: "Khalil matn with Dardir", ref: "1/502-503" }
+  status: documented
+
+out_of_scope: [jewellery, gemstones, livestock, crops, apostasy, delay_for_needier_recipient]
+
+detail:
+
+  # config/zakat/policies/v1/maliki.yml
+  # Source: reports/أحكام الزكاة عند المالكية.md (Maliki supplement, 2026-12-04)
+  # Page refs are OpenITI/Shamela page markers, not print. Dasuqi = Hashiyat al-Dasuqi
+  # 'ala al-Sharh al-Kabir (Dar al-Fikr, 4 vols); refs may be off by one page.
+  # status: documented | inferred | contested. Per team rule, the engine applies
+  # "documented" only; "inferred" and "contested" need an explicit team sign-off.
+
+  rate:
+    rule: 0.025
+    citation: { book: "al-Sharh al-Kabir (Khalil matn)", ref: "1/455" }
+    status: documented
+
+  hawl_basis:
+    rule: lunar
+    citation: { book: "Ibn 'Arafa, al-Mukhtasar al-Fiqhi, via Dar al-Ifta 19862", ref: "2/16" }
+    status: documented
+    note: "Secondary citation. Matches team decision (lunar only)."
+
+  nisab_classical:
+    rule: { gold_dinar: 20, silver_dirham: 200, silver_awaq: 5, dirham_to_dinar_weight: 0.7, waqas: none }
+    citation: { book: "al-Sharh al-Kabir; al-Dhakhira (Sanad); Mawahib al-Jalil", ref: "1/454; 3/9; 2/278, 2/289" }
+    status: documented
+
+  nisab_grams:
+    rule: { gold_pure_g: 85, silver_pure_g: 595 }
+    citation: { book: "Morocco Higher Council of Ulema fatwa (via al3omk); UAE Council for Fatwa", ref: "24 Oct 2025; 9 Apr 2024" }
+    status: documented
+    note: "Contemporary bodies. Classical texts give barley grains only (dirham 50.4, dinar 72)."
+
+  paper_money_nisab_metal:
+    rule: gold
+    citation: { book: "UAE Council for Fatwa; Algeria Ministry of Religious Affairs", ref: "9 Apr 2024; Jun 2026" }
+    status: adopted
+    authority: "Team decision + team mufti consultations"
+    note: >
+      Not the classical Maliki position: classical madhhab gives copper fulus no zakat
+      (Dardir 1/454); 'Ulaysh gave banknotes no zakat. Morocco's Higher Council (2025)
+      defaults to silver and permits gold.
+
+  purity:
+    rule: circulates_as_full_coin_counts_full_else_pure_content_only
+    citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/454-455" }
+    status: documented
+
+  combine:
+    gold_silver:
+      rule: by_parts            # gold_g/85 + silver_g/595 >= 1; quality and market value ignored
+      citation: { book: "al-Sharh al-Kabir; al-Dhakhira (Mudawwana); Bidayat al-Mujtahid", ref: "1/454; 3/12; 2/17" }
+      status: documented
+    trade_goods_with_cash:
+      rule: mudir_stock_value_added_to_cash
+      citation: { book: "Hashiyat al-Dasuqi", ref: "1/474" }
+      status: documented
+    paper_money_with_metals:
+      rule: convert_cash_to_gold_grams_at_due_date_price_then_by_parts
+      citation: { book: "none (follows paper_money_nisab_metal + combine.gold_silver)", ref: "-" }
+      status: adopted
+
+  hawl:
+    nisab_persistence:
+      rule: whole_year
+      citation: { book: "al-Dhakhira (Mudawwana); al-Sharh al-Kabir", ref: "3/34; 1/462" }
+      status: documented
+    momentary_dip_tolerance:
+      rule: none                # any end-of-day balance below nisab is a dip
+      citation: { book: "no Maliki tolerance text found", ref: "-" }
+      status: adopted
+    dip_restored_by_ribh:
+      rule: keep_original_hawl_date
+      citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/460" }
+      status: documented
+    dip_restored_by_new_inflow:
+      rule: restart_from_completion_date
+      citation: { book: "al-Sharh al-Kabir; al-Dhakhira", ref: "1/462; 3/34" }
+      status: documented
+    ribh_completes_after_due_date:
+      rule: due_on_completion_date_new_hawl_from_then
+      citation: { book: "Hashiyat al-Dasuqi", ref: "1/460" }
+      status: documented
+    break_on:
+      rule: [below_nisab_before_due_unless_ribh_restores, convert_to_qinya]
+      citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/462; 1/502" }
+      status: documented
+    loss_before_due:
+      rule: assess_remainder_only
+      citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/502" }
+      status: documented
+    loss_after_due:
+      rule: drops_if_no_negligence_and_payment_not_yet_possible
+      citation: { book: "Khalil matn with Dardir", ref: "1/502-503" }
+      status: documented
+
+  exchange:
+    gold_silver_or_cash_to_cash:
+      rule: continue
+      citation: { book: "al-Dhakhira (Mudawwana, post-hawl case + stated reasoning)", ref: "3/33" }
+      status: adopted
+    cash_to_trade_goods:
+      rule: continue
+      citation: { book: "al-Sharh al-Kabir", ref: "1/472" }
+      status: documented
+    trade_goods_to_trade_goods:
+      rule: no_zakat_until_cash_realised_unless_firar
+      citation: { book: "Mawahib al-Jalil", ref: "2/320" }
+      status: documented
+    qinya_to_cash:
+      rule: restart_from_receipt
+      citation: { book: "al-Sharh al-Kabir", ref: "1/462" }
+      status: documented
+
+  firar:
+    effect:
+      rule: zakat_still_due_on_original
+      citation: { book: "al-Sharh al-Kabir; Mawahib al-Jalil", ref: "1/436, 1/472; 2/320" }
+      status: documented
+    detection:
+      rule: user_declaration_only_no_automated_flag
+      citation: { book: "livestock proxy only (exchange ~1 month before due)", ref: "Dasuqi 1/436" }
+      status: adopted
+    loan_collection_delayed:
+      rule: zakat_every_year
+      citation: { book: "al-Sharh al-Kabir", ref: "1/474" }
+      status: documented
+
+  acquired_wealth:
+    fa_ida:                     # gift, inheritance, salary (wazifa, jamakiyya), mahr received
+      rule: separate_hawl_per_lot_from_receipt
+      citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/461" }
+      status: documented
+    sub_nisab_lots:
+      rule: accumulate_forward_hawl_from_completion_date
+      citation: { book: "al-Sharh al-Kabir", ref: "1/462" }
+      status: documented
+    lots_after_nisab_lot_completed_hawl:
+      rule: own_dates_zakated_while_aggregate_at_or_above_nisab
+      citation: { book: "al-Sharh al-Kabir", ref: "1/462-463" }
+      status: documented
+    ribh:
+      rule: join_principal_hawl_even_if_principal_below_nisab
+      citation: { book: "al-Sharh al-Kabir; al-Dhakhira", ref: "1/460; 3/32" }
+      status: documented
+    ghalla_of_owned_property:
+      rule: separate_hawl_from_receipt
+      citation: { book: "al-Sharh al-Kabir; Mawahib al-Jalil", ref: "1/460, 1/464; 2/306" }
+      status: documented
+    ghalla_of_property_leased_in_for_trade:
+      rule: join_principal_hawl
+      citation: { book: "al-Sharh al-Kabir (Ibn al-Qasim, mashhur)", ref: "1/461" }
+      status: documented
+
+  trade_goods:
+    conditions:
+      rule: [not_zakatable_in_itself, acquired_by_exchange, trade_intention_alone_or_with_yield_or_use, origin_cash_or_exchanged_goods, some_sale_for_cash]
+      citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/471-472" }
+      status: documented
+    mudir:
+      rule: { valuation: yearly_on_fixed_lunar_date, include: [cash, collectible_cash_receivables_face, other_receivables_at_value, stock_even_if_unsold], requires_some_cash_in_year: true, hawl: original_capital_date }
+      citation: { book: "al-Sharh al-Kabir with Dasuqi (Mudawwana)", ref: "1/473-475" }
+      status: documented
+    muhtakir:
+      rule: { pay_on: sale_for_cash_nisab, years_due: 1, early_payment_counts: false }
+      citation: { book: "Hashiyat al-Dasuqi (Ibn Bashir)", ref: "1/472-473" }
+      status: documented
+    intention_changes:
+      rule: { mudir_to_muhtakir: allowed, any_to_qinya: allowed, qinya_to_trade_by_intention: false }
+      citation: { book: "al-Sharh al-Kabir", ref: "1/475" }
+      status: documented
+
+  debts_owed_by_payer:
+    reduces:
+      rule: [cash, gold, silver, trade_goods_value]   # never livestock, crops, mines
+      citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/458, 1/480" }
+      status: documented
+    offset_first_with:
+      rule: [non_basic_sellable_goods_held_1_lunar_year_valued_at_due_date, due_hoped_receivables_face, deferred_hoped_receivables_present_value, crops_livestock_mine_output]
+      citation: { book: "Khalil matn with Dardir and Dasuqi", ref: "1/482-483" }
+      status: documented
+    excluded_from_offset:
+      rule: [worn_clothing, residence_without_surplus, unhoped_receivables, lost_property]
+      citation: { book: "al-Sharh al-Kabir", ref: "1/483" }
+      status: documented
+    counted_debts:
+      rule: [human_debts, zakat_arrears, mahr_including_deferred, wife_nafaqa_arrears, child_nafaqa_if_court_fixed, parent_nafaqa_if_court_fixed_and_borrowed]
+      citation: { book: "Khalil matn with Dasuqi", ref: "1/480-481" }
+      status: documented
+    excluded_debts:
+      rule: [kaffara, hady]
+      citation: { book: "Khalil matn (Ibn 'Attab's tariqa counts kaffara)", ref: "1/481-483" }
+      status: documented
+    multiple_hawls:
+      rule: set_debt_against_later_hawl_money_first
+      citation: { book: "Hashiyat al-Dasuqi", ref: "1/484" }
+      status: documented
+    deferred_and_instalment:
+      rule: count_full_outstanding_face_value
+      citation: { book: "Khalil matn with Dasuqi (Ibn Yunus)", ref: "1/480-481" }
+      status: documented
+    mortgage_and_car_loan:
+      rule: outstanding_principal_plus_accrued_amounts_only
+      citation: { book: "analogy from deferred-debt rule; no Maliki fatwa body found", ref: "-" }
+      status: adopted
+
+  jewellery:
+    worn_permitted:
+      rule: exempt
+      citation: { book: "al-Sharh al-Kabir", ref: "1/459" }
+      status: documented
+    for_rent_or_lending_by_permitted_wearer:
+      rule: exempt
+      citation: { book: "al-Dhakhira (Mudawwana); al-Sharh al-Kabir", ref: "3/48; 1/459" }
+      status: documented
+    man_owner_women_jewellery_for_rent:
+      rule: zakatable   # majority of named authorities (Bannani, Kharashi, 'Abd al-Baqi, Baji), labelled mu'tamad by Bannani; Dardir/Tufi/'Adawi exempt
+      citation: { book: "Hashiyat al-Dasuqi", ref: "1/459" }
+      status: adopted
+    savings_aqiba:
+      rule: zakatable
+      citation: { book: "Khalil matn (mashhur); al-Dhakhira", ref: "1/459-460; 3/48" }
+      status: documented
+    future_bride_or_unborn_or_too_young_wearer_man_owner:
+      rule: zakatable
+      citation: { book: "al-Sharh al-Kabir with Dasuqi (mashhur)", ref: "1/459-460" }
+      status: documented
+    prohibited_or_trade_or_inherited_for_sale:
+      rule: zakatable
+      citation: { book: "al-Sharh al-Kabir; al-Dhakhira", ref: "1/459-460; 3/49" }
+      status: documented
+    broken:
+      rule: { shattered: zakatable_new_hawl_from_shattering, repairable_with_repair_intent: exempt, repairable_otherwise: zakatable }
+      citation: { book: "Khalil matn with Dardir (mu'tamad)", ref: "1/459" }
+      status: documented
+    valuation:
+      rule: pure_metal_weight_only   # workmanship, minting, quality ignored
+      citation: { book: "Khalil matn with Dasuqi", ref: "1/458-459" }
+      status: documented
+    set_gemstones:
+      rule: weigh_metal_if_removable_without_harm_else_estimate
+      citation: { book: "Khalil matn with Dasuqi", ref: "1/460" }
+      status: documented
+    trade_jewellery_valuation:
+      rule: metal_weight_not_retail_value
+      citation: { book: "al-Sharh al-Kabir ('not valued')", ref: "1/471, 1/473" }
+      status: adopted
+
+  gemstones_pearls:
+    rule: zakatable_only_as_trade_goods
+    citation: { book: "Hashiyat al-Dasuqi (al-'Adawi); al-Sharh al-Kabir", ref: "1/460; 1/471; 1/485" }
+    status: documented
+
+  rental_property:
+    building:
+      rule: not_zakatable_unless_acquired_with_trade_intention
+      citation: { book: "al-Sharh al-Kabir; Mawahib al-Jalil (Ibn Rushd)", ref: "1/471; 2/323" }
+      status: documented
+    rent_income:
+      rule: separate_hawl_per_receipt
+      citation: { book: "al-Sharh al-Kabir; Mawahib al-Jalil", ref: "1/460, 1/464; 2/306" }
+      status: documented
+    prepaid_rent:
+      rule: owned_period_by_period
+      citation: { book: "analogy from advance wages ruling", ref: "Dasuqi 1/483-484" }
+      status: adopted
+
+  personal_use_assets:
+    rule: { zakatable: false, sale_price: separate_hawl_from_receipt }
+    citation: { book: "al-Sharh al-Kabir", ref: "1/462, 1/471" }
+    status: documented
+
+  receivables:
+    loan_or_muhtakir_sale_price:
+      rule: one_year_on_collection_in_cash_if_nisab_alone_or_with_holdings
+      citation: { book: "Khalil matn with Dasuqi", ref: "1/457, 1/465-466" }
+      status: documented
+    mudir_trade_receivable:
+      rule: yearly_even_uncollected_hoped_cash_at_face_deferred_at_value_unhoped_excluded
+      citation: { book: "al-Sharh al-Kabir with Dasuqi", ref: "1/466, 1/473" }
+      status: documented
+    gift_mahr_inheritance_compensation_origin:
+      rule: separate_hawl_from_receipt
+      citation: { book: "Hashiyat al-Dasuqi", ref: "1/465-466" }
+      status: documented
+    lost_or_usurped_cash_recovered:
+      rule: one_year
+      citation: { book: "Hashiyat al-Dasuqi (mashhur)", ref: "1/457" }
+      status: documented
+    deposited_cash_recovered:
+      rule: every_past_year_oldest_first
+      citation: { book: "Khalil matn with Dasuqi (mashhur)", ref: "1/457" }
+      status: documented
+
+  timing:
+    payment:
+      rule: fawr
+      citation: { book: "Khalil matn with Dardir and Dasuqi", ref: "1/500" }
+      status: documented
+    liability_free_grace:
+      rule: 2_days
+      citation: { book: "Khalil matn with Dardir", ref: "1/502-503" }
+      status: documented
+    early_payment_limit:
+      rule: { max: 1_month, within_limit: valid_makruh, beyond_limit: not_counted }
+      citation: { book: "al-Sharh al-Kabir with Dasuqi ('Isa from Ibn al-Qasim, mu'tamad)", ref: "1/502" }
+      status: documented
+    no_early_payment_for:
+      rule: [muhtakir_unsold_goods, uncollected_loan, bad_debt]
+      citation: { book: "Khalil matn with Dasuqi", ref: "1/473; 1/501" }
+      status: documented
+
+  overpayment:
+    carry_forward:
+      rule: false
+      citation: { book: "inferred from intention rule + 1-month ta'jil limit", ref: "Dasuqi 1/500, 1/502" }
+      status: adopted
+    apply_to_past_arrears_if_intended_at_payment:
+      rule: true
+      citation: { book: "inferred from intention rule", ref: "Dasuqi 1/500" }
+      status: adopted
+
+  underpayment:
+    shortfall:
+      rule: remains_debt_pay_immediately
+      citation: { book: "inferred from zakat-as-debt + fawr", ref: "Dasuqi 1/481, 1/500" }
+      status: adopted
+    paid_to_ineligible_by_mistake:
+      rule: not_counted_unless_recovered
+      citation: { book: "Khalil matn", ref: "1/501" }
+      status: documented
+    cross_metal_payment_rate:
+      rule: payment_day_rate      # obligation stays fixed on the due date in its currency; only a payment made in another currency or metal is converted at the payment-day rate
+      citation: { book: "Khalil matn with Dardir (al-Mazari: mashhur)", ref: "1/499" }
+      status: adopted
+
+  arrears:
+    status_of_unpaid:
+      rule: debt_in_dhimma
+      citation: { book: "Khalil matn", ref: "1/481" }
+      status: documented
+    order:
+      rule: oldest_first_stop_when_nisab_breached
+      citation: { book: "Khalil matn with Dasuqi", ref: "1/445; 1/457" }
+      status: documented
+    prior_zakat_reduces_later_base:
+      rule: true_unless_offset_by_non_zakatable_goods
+      citation: { book: "Khalil matn with Dasuqi", ref: "1/480-481; 1/483" }
+      status: documented
+    estate:
+      rule: { neglected_and_bequeathed: third_with_priority, due_in_final_illness_and_bequeathed: whole_estate, not_bequeathed: recommended_only }
+      citation: { book: "Hashiyat al-Dasuqi (citing al-Hattab)", ref: "1/444" }
+      status: documented
+
+  valuation:
+    date:
+      rule: hawl_end
+      citation: { book: "Mawahib al-Jalil (Mudawwana); Hashiyat al-Dasuqi", ref: "2/320; 1/474" }
+      status: documented
+    post_valuation_rise:
+      rule: ignored
+      citation: { book: "Khalil matn", ref: "1/475" }
+      status: documented
+    currency:
+      rule: currency_goods_usually_sold_in
+      citation: { book: "al-Dhakhira; Mawahib al-Jalil (al-Shamil)", ref: "3/21; 2/323" }
+      status: documented
+    tie_both_currencies:
+      rule: owner_choice
+      citation: { book: "Mawahib al-Jalil (al-Shamil); al-Dhakhira", ref: "2/323; 3/21" }
+      status: documented
+    payment_form:
+      rule: cash_not_goods
+      citation: { book: "al-Sharh al-Kabir (mashhur)", ref: "1/474" }
+      status: documented
+
+  # Previously unsupported: closed by the team rule "prevailing Maliki view" (2026-12-05).
+  adopted_general_rules:
+    mixed_mudir_muhtakir_trader: { rule: each_part_own_rule_if_equal_or_mostly_held_else_all_mudir, citation: { book: "Khalil matn (verify page, Dasuqi ~1/475)" }, status: adopted }
+    trade_stock_price_basis: { rule: current_market_sale_price_on_valuation_day, status: adopted }
+    residence_surplus_quantification: { rule: residence_not_used_to_offset_debt, status: adopted, note: "Sure does not store a surplus value" }
+    future_interest_or_murabaha_profit_as_debt: { rule: not_counted, status: adopted }
+    debt_arising_mid_year_effect_on_hawl: { rule: debt_tested_on_due_date_only, status: adopted }
+    early_payment_month_definition: { rule: lunar_month, status: adopted, note: "team rule: lunar only" }
+    doubt_whether_or_how_much_paid: { rule: only_recorded_payments_count, status: adopted }
+    paper_currency_as_metal_for_cross_payment_rate: { rule: payment_day_rate_for_payment_conversion_only, status: adopted }
+  out_of_scope:   # not represented in Sure's data, so not modelled
+    - apostasy_breaks_hawl
+    - post_hawl_delay_for_needier_recipient

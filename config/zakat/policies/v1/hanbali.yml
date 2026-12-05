@@ -1,0 +1,155 @@
+# config/zakat/policies/v1/hanbali.yml
+# Source: docs/zakat-research/en/04-madhhab-ruling-matrix.md (Hanbali column) and its
+# contemporary table. status: documented | adopted (team rule 2026-12-05: prevailing view).
+madhhab: hanbali
+version: 1
+
+rate:
+  rule: 0.025
+  citation: { book: "al-Qu'aymi", ref: "p. 206" }
+  status: documented
+calendar:
+  rule: lunar
+  citation: { book: "Ibn 'Adil, al-Lubab, via Dar al-Ifta 8124", ref: "3/334" }
+  status: documented
+
+nisab:
+  gold_grams:
+    rule: 85
+    citation: { book: "Islamweb (4.25 g mithqal); team decision", ref: "matrix contemporary table: gram weights" }
+    status: adopted
+    note: "Ibn Baz's individual figure is 92 g; the team fixed 85 g."
+  silver_grams:
+    rule: 595
+    citation: { book: "Islamweb (2.975 g dirham); team decision", ref: "matrix contemporary table: gram weights" }
+    status: adopted
+  paper_money_metal:
+    rule: gold
+    citation: { book: "Team decision with mufti consultations; Saudi Permanent Committee combines paper money with gold", ref: "matrix contemporary table: paper money" }
+    status: adopted
+  shortfall:
+    rule: tolerate_one_or_two_grains   # "this is the madhhab"
+    citation: { book: "al-Insaf; Kashshaf al-Qina'", ref: "3/11-12; 2/169" }
+    status: documented
+
+combine:
+  gold_silver:
+    rule: by_parts
+    citation: { book: "al-Qu'aymi; Kashshaf al-Qina'", ref: "p. 206; 2/177-178" }
+    status: documented
+  cash_with_metals:
+    rule: by_parts              # cash converted to gold grams, then by parts
+    citation: { book: "al-Qu'aymi (paper money added to gold and silver)", ref: "p. 206" }
+    status: adopted
+  trade_goods_with_cash:
+    rule: by_value
+    citation: { book: "al-Qu'aymi; Ibn Qudama via IslamQA 220039", ref: "p. 206" }
+    status: documented
+
+hawl:
+  nisab_persistence:
+    rule: whole_year_tolerant   # a dip cuts the hawl; a time gap under one day has no effect
+    citation: { book: "Kashshaf al-Qina' (citing al-Muharrar)", ref: "2/177-178" }
+    status: documented
+  break_on:
+    rule: [below_nisab, exchange_for_different_genus, apostasy]
+    citation: { book: "Kashshaf al-Qina'", ref: "2/178" }
+    status: documented
+  exchange_mid_year:
+    rule: continue_for_gold_silver_and_trade_cash   # other different-genus exchanges cut the hawl
+    citation: { book: "Kashshaf al-Qina'", ref: "2/178" }
+    status: documented
+  acquired_wealth:
+    rule: separate_lot_joined_for_nisab
+    citation: { book: "Kashshaf al-Qina'", ref: "2/176-177" }
+    status: documented
+  profit_joins_principal:
+    rule: true_if_principal_is_nisab
+    citation: { book: "Kashshaf al-Qina'", ref: "2/177" }
+    status: documented
+
+debts:
+  owed_by_payer:
+    rule: deduct                # on hidden wealth: cash and trade goods
+    citation: { book: "Kitab al-Zawa'id", ref: "p. 209" }
+    status: documented
+  deferred:
+    rule: full_outstanding      # due or deferred both count
+    citation: { book: "Kitab al-Zawa'id", ref: "p. 209" }
+    status: documented
+  offset_with_non_zakatable_assets:
+    rule: false
+    citation: { book: "Kitab al-Zawa'id states deduction with no offset condition", ref: "p. 209" }
+    status: adopted
+
+assets:
+  personal_use:
+    rule: excluded
+    citation: { book: "Team adoption (Hanbali text not read; excluded in the other three schools)", ref: "matrix D7" }
+    status: adopted
+  rental_property:
+    rule: building_excluded
+    citation: { book: "IIFA Res. 2 (2/2), 1985", ref: "matrix contemporary table: rented property" }
+    status: adopted
+  rent_income:
+    rule: separate_hawl_from_receipt
+    citation: { book: "IIFA Res. 2; follows hawl.acquired_wealth", ref: "Kashshaf 2/176-177" }
+    status: adopted
+  investment_trading:
+    rule: market_value
+    citation: { book: "IIFA Res. 28 (3/4)", ref: "matrix contemporary table: shares" }
+    status: adopted
+  investment_holding:
+    rule: dividends_only
+    citation: { book: "IIFA Res. 121 (3/13)", ref: "matrix contemporary table: shares" }
+    status: adopted
+  retirement_locked:
+    rule: excluded
+    citation: { book: "IIFA Res. 143", ref: "matrix contemporary table: pensions" }
+    status: adopted
+  retirement_withdrawable:
+    rule: full_balance
+    citation: { book: "IIFA Res. 143", ref: "matrix contemporary table: pensions" }
+    status: adopted
+  crypto:
+    rule: market_value_as_trade_goods
+    citation: { book: "Team adoption; IIFA Res. 237 postponed the ruling", ref: "matrix contemporary table: crypto" }
+    status: adopted
+    note: "No madhhab text; needs mufti confirmation."
+  trade_goods_valuation:
+    rule: market_value_on_due_date
+    citation: { book: "al-Mughni via IslamQA 65515 (secondary)", ref: "4/249" }
+    status: documented
+
+payment:
+  timing:
+    rule: fawr                  # "al-madhhab"; delay allowed until the money is reachable
+    citation: { book: "al-Insaf", ref: "3/186" }
+    status: documented
+  early_payment_limit:
+    rule: 1_year
+    citation: { book: "Team adoption; IslamOnline: permitted without dislike (maximum not documented)", ref: "matrix F2" }
+    status: adopted
+    note: "Conservative limit; check a Hanbali text for the maximum."
+  overpayment_carry_forward:
+    rule: false                 # counts only if recorded as an advance, within early_payment_limit
+    citation: { book: "Follows payment.early_payment_limit", ref: "-" }
+    status: adopted
+
+arrears:
+  stays_owed:
+    rule: true
+    citation: { book: "Ibn 'Uthaymin via IslamQA 69940 (individual)", ref: "matrix contemporary table: missed zakat" }
+    status: adopted
+  prior_zakat_reduces_later_base:
+    rule: true
+    citation: { book: "Follows debts.owed_by_payer (Zawa'id p. 209); Ibn 'Uthaymin: a year below nisab owes nothing", ref: "IslamQA 69940" }
+    status: adopted
+
+loss_after_due:
+  rule: stays_owed
+  citation: { book: "Team adoption; follows payment.timing (fawr) and arrears.stays_owed", ref: "al-Insaf 3/186" }
+  status: adopted
+  note: "Needs a Hanbali text or mufti confirmation; the app only records it as a user-declared cancellation."
+
+out_of_scope: [jewellery, gemstones, livestock, crops]
