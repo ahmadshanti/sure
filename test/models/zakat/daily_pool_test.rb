@@ -273,4 +273,25 @@ class Zakat::DailyPoolTest < ActiveSupport::TestCase
     assert_operator queries.size, :<=, 12, queries.join("\n")
     assert_equal 0, pool.resolver_calls
   end
+
+  test "a pair with no stored price goes to the resolver once for the whole period" do
+    ExchangeRate.delete_all
+    from = @day - 400
+    profile = zakat_profile(:maliki)
+    account = zakat_account(Depository)
+    zakat_balances(account, { from..@day => 10_000 })
+    zakat_setting(account, "cash")
+    resolver = offline_resolver
+    resolver.expects(:quotes).with(has_entries(from: "XAU", to: "USD")).once.returns({})
+
+    pool = zakat_pool_with(profile, from, @day, resolver)
+
+    assert pool.days.all?(&:held?)
+    assert_equal 1, pool.resolver_calls
+  end
+
+  private
+    def zakat_pool_with(profile, from, to, resolver)
+      Zakat::DailyPool.new(profile: profile, from: from, to: to, resolver: resolver)
+    end
 end

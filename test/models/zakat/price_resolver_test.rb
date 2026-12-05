@@ -156,6 +156,27 @@ class Zakat::PriceResolverTest < ActiveSupport::TestCase
     2.times { assert @resolver.quote(from: "XAU", to: "USD", date: @today).held? }
   end
 
+  test "quotes: a range comes from one provider request and is stored" do
+    start = @today - 3
+    rates = (start..@today).map { |date| Provider::ExchangeRateConcept::Rate.new(date: date, from: "XAU", to: "USD", rate: 2600) }
+    @primary.expects(:fetch_exchange_rates).with(from: "XAU", to: "USD", start_date: start, end_date: @today)
+            .once.returns(provider_success_response(rates))
+    @fallback.expects(:fetch_exchange_rates).never
+
+    quotes = @resolver.quotes(from: "XAU", to: "USD", start_date: start, end_date: @today)
+
+    assert_equal (start..@today).to_a, quotes.keys.sort
+    assert_equal "twelve_data", quotes[@today].source
+    assert_equal 4, ExchangeRate.where(from_currency: "XAU", to_currency: "USD", date: start..@today).count
+  end
+
+  test "quotes: every provider down gives no quotes" do
+    @primary.expects(:fetch_exchange_rates).returns(down_response)
+    @fallback.expects(:fetch_exchange_rates).returns(down_response)
+
+    assert_empty @resolver.quotes(from: "XAU", to: "USD", start_date: @today - 3, end_date: @today)
+  end
+
   private
     def rate_response(from, to, date, rate)
       provider_success_response(Provider::ExchangeRateConcept::Rate.new(date: date, from: from, to: to, rate: rate))

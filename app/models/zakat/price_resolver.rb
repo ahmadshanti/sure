@@ -40,7 +40,35 @@ class Zakat::PriceResolver
     ounce.with(value: ounce.value / Zakat::GRAMS_PER_TROY_OUNCE)
   end
 
+  # Quotes for every day a provider answers in the range, from one range
+  # request: the first provider that answers with usable rates wins, and
+  # they are stored. { date => Zakat::PriceQuote }, empty when every
+  # provider is down or skipped. The caller has already read what is stored
+  # (Zakat::RateTable), so nothing is read here.
+  def quotes(from:, to:, start_date:, end_date:)
+    @providers.each do |name, provider|
+      next if Rails.cache.read(breaker_key(name))
+
+      response = provider.fetch_exchange_rates(from: from, to: to, start_date: start_date, end_date: end_date)
+      trip_breaker(name) if !response.success? && response.error&.failure_code == :unreachable
+      rates = response.success? ? Array(response.data).select { |rate| rate && ExchangeRate.valid_rate?(rate.rate) } : []
+      next if rates.empty?
+
+      store_all(rates)
+      return rates.to_h do |rate|
+        [ rate.date, Zakat::PriceQuote.new(from: rate.from, to: rate.to, date: rate.date, value: rate.rate.to_d,
+                                           source: name, fetched_at: Time.current) ]
+      end
+    end
+    {}
+  end
+
   private
+    def store_all(rates)
+      rows = rates.map { |rate| { from_currency: rate.from, to_currency: rate.to, date: rate.date, rate: rate.rate } }
+      ExchangeRate.upsert_all(rows.uniq { |row| row[:date] }, unique_by: %i[from_currency to_currency date])
+    end
+
     def default_providers
       primary = ExchangeRate.provider_name
       chain = { primary => ExchangeRate.provider(primary) }

@@ -4,8 +4,8 @@
 # Stored rates for every pair are read in one query per batch of currencies.
 # A day uses the stored rate on that date or the nearest earlier one within
 # LOOKBACK_DAYS, so a weekend or holiday takes the last trading day, as the
-# providers do. Only a (pair, date) with nothing stored in that window goes to
-# Zakat::PriceResolver, once. When the resolver holds, the price is nil: never
+# providers do. A pair with nothing stored for a day goes to Zakat::PriceResolver
+# once, for the rest of the period. When no price is found the rate is nil: never
 # parity and never a rate from further away.
 class Zakat::RateTable
   LOOKBACK_DAYS = ExchangeRate::NEAREST_RATE_LOOKBACK_DAYS
@@ -71,15 +71,21 @@ class Zakat::RateTable
       nil
     end
 
+    # The first day of a pair with nothing stored asks the resolver for the
+    # rest of the period in one range request (from the lookback before that
+    # day to the end), so a pair with no stored prices costs one call, not
+    # one per day. A later day that range does not cover is held.
     def resolved_quote(source, date)
-      key = [ source, date ]
-      return @resolved[key] if @resolved.key?(key)
+      covered = @resolved[source]
+      if covered.nil? || date < covered.first
+        start = date - LOOKBACK_DAYS
+        @resolver_calls += 1
+        @resolver.quotes(from: source, to: currency, start_date: start, end_date: @to).each_value do |quote|
+          @stored[source][quote.date] = quote
+        end
+        @resolved[source] = start..@to
+      end
 
-      @resolver_calls += 1
-      quote = @resolver.quote(from: source, to: currency, date: date)
-      # A provider answers a weekend with the last trading day; keeping it
-      # under its own date lets the next days in the window reuse it.
-      @stored[source][quote.date] = quote unless quote.held?
-      @resolved[key] = quote
+      stored_quote(source, date) || Zakat::PriceQuote::HELD
     end
 end

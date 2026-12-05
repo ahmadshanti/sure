@@ -70,4 +70,18 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     puts "\nzakat dashboard queries: #{queries.size}" if ENV["ZAKAT_QUERY_REPORT"]
     assert_operator queries.size, :<=, QUERY_LIMIT, "dashboard ran #{queries.size} queries"
   end
+
+  # No gold or silver price stored for any day: the page holds, and each
+  # missing pair is looked up once for the whole period, not once per day.
+  test "the dashboard stays within its query budget with no metal prices stored" do
+    zakat_profile(:maliki)
+    account = zakat_account(Depository)
+    zakat_setting(account, "cash")
+    zakat_balances(account, { (Date.current - 30)..Date.current => 10_000 })
+
+    queries = capture_sql_queries { get zakat_url }
+
+    assert_response :success
+    assert_operator queries.size, :<=, QUERY_LIMIT, "dashboard ran #{queries.size} queries"
+  end
 end
