@@ -21,6 +21,25 @@ class Zakat::AccountSettingTest < ActiveSupport::TestCase
     assert setting.needs_input?
   end
 
+  test "the owner is asked their share once someone the account is shared with has stated theirs" do
+    Zakat::AccountSetting.create!(account: accounts(:depository), user: @member, category: "cash", share_percent: 40,
+                                  source: "user", confirmed_at: Time.current)
+
+    setting = Zakat::AccountSetting.for(accounts(:depository), @owner)
+
+    assert_nil setting.share_percent
+    assert setting.needs_input?
+  end
+
+  test "an owner's saved share is kept whatever others state" do
+    Zakat::AccountSetting.create!(account: accounts(:depository), user: @owner, category: "cash", share_percent: 60,
+                                  source: "user", confirmed_at: Time.current)
+    Zakat::AccountSetting.create!(account: accounts(:depository), user: @member, category: "cash", share_percent: 40,
+                                  source: "user", confirmed_at: Time.current)
+
+    assert_equal BigDecimal("60"), Zakat::AccountSetting.for(accounts(:depository), @owner).share_percent
+  end
+
   test "intent-dependent categories need confirmation" do
     assert Zakat::AccountSetting.for(accounts(:property), @owner).needs_input?
     assert Zakat::AccountSetting.for(accounts(:investment), @owner).needs_input?

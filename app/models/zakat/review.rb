@@ -61,8 +61,12 @@ class Zakat::Review
       @saved ||= Zakat::AccountSetting.where(user: @user, account_id: accounts.keys).index_by(&:account_id)
     end
 
+    def others_shares
+      @others_shares ||= Zakat::AccountSetting.others_shares(accounts.keys, @user)
+    end
+
     def row(account, blocking)
-      setting = saved[account.id] || Zakat::AccountSetting.propose(account, @user)
+      setting = saved[account.id] || Zakat::AccountSetting.propose(account, @user, others_share: others_shares.fetch(account.id, 0))
       shared = !account.owned_by?(@user) || account.account_shares.any?
       Row.new(account: account, setting: setting, blocking: blocking, share_asked: shared)
     end

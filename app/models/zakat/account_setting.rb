@@ -1,7 +1,8 @@
 # How one user's zakat treats one account: the zakat category of the money in
 # it and the share of it the user owns. Sure has no ownership percentages, so
 # the owner starts at 100% and anyone the account is shared with must state
-# their share before it counts (docs/zakat-architecture.md, D4).
+# their share before it counts (docs/zakat-architecture.md, D4). Once one of
+# them has, the owner is asked as well.
 #
 # A setting that has not been saved is a proposal from Zakat::AccountSetting.for
 # and is never treated as the user's answer.
@@ -43,10 +44,22 @@ class Zakat::AccountSetting < ApplicationRecord
     find_by(account: account, user: user) || propose(account, user)
   end
 
-  def self.propose(account, user)
+  # The owner starts at 100% until someone the account is shared with states
+  # a share; from then on the owner is asked too, so the shares are never
+  # counted as more than the whole account. others_share: the other users'
+  # saved shares, when the caller has already loaded them.
+  def self.propose(account, user, others_share: nil)
     category, source = proposed_category(account)
-    new(account: account, user: user, category: category, source: source,
-        share_percent: account.owned_by?(user) ? 100 : nil)
+    share = if account.owned_by?(user)
+      others_share ||= where(account: account).where.not(user: user).sum(:share_percent)
+      others_share.zero? ? 100 : nil
+    end
+    new(account: account, user: user, category: category, source: source, share_percent: share)
+  end
+
+  # account id => the saved shares of users other than this one.
+  def self.others_shares(account_ids, user)
+    where(account_id: account_ids).where.not(user: user).group(:account_id).sum(:share_percent)
   end
 
   def self.proposed_category(account)

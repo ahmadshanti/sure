@@ -36,6 +36,20 @@ class Zakat::DailyPoolTest < ActiveSupport::TestCase
     assert_equal :needs_input, day.lines.first.status
   end
 
+  test "the owner's unsaved share is not counted at 100% once another user stated theirs" do
+    profile = zakat_profile(:shafii)
+    account = zakat_account(Depository)
+    AccountShare.create!(account: account, user: users(:sso_only), permission: "read_only", include_in_finances: true)
+    Zakat::AccountSetting.create!(account: account, user: users(:sso_only), category: "cash", share_percent: 50,
+                                  source: "user", confirmed_at: Time.current)
+    zakat_balances(account, { @day => 50_000 })
+
+    day = zakat_pool(profile, @day, @day).days.first
+
+    assert_equal 0, day.zakatable_value
+    assert_equal :needs_input, day.lines.first.status
+  end
+
   test "a personal-use home is excluded with its ruling" do
     profile = zakat_profile(:hanbali)
     home = zakat_account(Property)

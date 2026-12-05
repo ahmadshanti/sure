@@ -109,7 +109,10 @@ class Zakat::DailyPool
     def settings
       @settings ||= begin
         saved = Zakat::AccountSetting.where(user: user, account_id: accounts.map(&:id)).index_by(&:account_id)
-        accounts.to_h { |account| [ account.id, saved[account.id] || Zakat::AccountSetting.propose(account, user) ] }
+        others = Zakat::AccountSetting.others_shares(accounts.map(&:id), user)
+        accounts.to_h do |account|
+          [ account.id, saved[account.id] || Zakat::AccountSetting.propose(account, user, others_share: others.fetch(account.id, 0)) ]
+        end
       end
     end
 
