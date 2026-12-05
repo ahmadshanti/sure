@@ -48,6 +48,8 @@ Known red tests: 19 errors in the **old** zakat code (`Zakat::Assessment`, `Zaka
 | Research: four-madhhab ruling matrix (152 cells) | `docs/zakat-research/en/04-madhhab-ruling-matrix.md` |
 | Research: Maliki supplement with `maliki.yml` values | `docs/zakat-research/en/05-maliki-supplement.md` |
 | Arabic research notes (original questions 1 and 2) | `docs/zakat-research/*.md` |
+| Full research reports (four madhhabs; Maliki) | `docs/zakat-research/final-reports/` |
+| Researchers' notes behind every citation | `docs/zakat-research/notes/` |
 | User-facing doc (to be rewritten in step 8) | `docs/zakat.md` |
 | Migration | `db/migrate/20261204120000_create_zakat_tables.rb` |
 | Models | `app/models/zakat.rb`, `app/models/zakat/*.rb` |
