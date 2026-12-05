@@ -17,7 +17,7 @@ class Zakat::ExplanationTest < ActiveSupport::TestCase
     zakat_setting(@stock, "trade_goods")
   end
 
-  test "result -> pool -> lines -> decisions -> citations, with adopted rulings labelled" do
+  test "result -> pool -> lines -> decisions -> citations, labelled by citation only" do
     tree = Zakat::Assessment.call(user: zakat_user, as_of: @as_of, resolver: offline_resolver).explanation
 
     assert_equal [ :result, :final, BigDecimal("600") ], [ tree.kind, tree.key, tree.value ]
@@ -28,16 +28,15 @@ class Zakat::ExplanationTest < ActiveSupport::TestCase
     assert_equal [ :line, "Shop stock", BigDecimal("4000") ], [ stock.kind, stock.label, stock.value ]
     trader = stock.children.sole
     assert_equal [ :decision, "assets.trade_goods_trader_type", "mudir" ], [ trader.kind, trader.key, trader.value ]
-    assert_equal "adopted by the team as the cautious option, under which zakat is not missed; needs mufti review", trader.label
     citation = trader.children.sole
     assert_equal :citation, citation.kind
-    assert citation.label.present?
+    assert_equal trader.label, citation.label
+    assert_no_match(/team|cautious|mufti|adopt/i, citation.label)
 
     rules = tree.children.find { |node| node.kind == :rules }
     rate = rules.children.find { |node| node.key == "rate" }
-    assert_equal "documented", rate.label
-    transfer = rules.children.find { |node| node.key == "lots.transfer_in_from_uncounted" }
-    assert_match(/; needs mufti review\z/, transfer.label)
+    assert_equal Zakat::Madhhab::Policy.for(:maliki).decision("rate").label, rate.label
+    assert tree.none? { |node| node.label.to_s.match?(/team|cautious|mufti|adopt/i) }
     assert_equal tree.to_a.size, tree.count
   end
 end

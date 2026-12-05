@@ -19,17 +19,27 @@ Zakat::Decision = Data.define(:rule_key, :status, :value, :citation, :basis, :no
     status != :unsupported
   end
 
-  # The team's choice of the madhhab's prevailing view; the page labels it so.
+  # The team's choice of the madhhab's prevailing view (internal review only).
   def adopted?
     status == :adopted
   end
 
-  # How the explanation names the ruling's standing, e.g. "adopted by the
-  # team as the prevailing Shafi'i view".
-  def label(madhhab)
-    key = adopted? && basis == "cautious" ? "adopted_cautious" : status
-    text = I18n.t("zakat.decision_labels.#{key}", madhhab: I18n.t("zakat.madhhabs.#{madhhab}"))
-    needs_mufti_review? ? I18n.t("zakat.decision_labels.needs_mufti_review", label: text) : text
+  # Clauses of a citation that describe the team's own review (adoption, the
+  # cautious option, mufti review) rather than a source.
+  INTERNAL_CLAUSE = /team|cautious|mufti|adopt/i
+
+  # What the user sees for a ruling: its citation only, without the clauses
+  # meant for internal review; nil when nothing else is left. Status, basis
+  # and note stay in the policy file (team decision, 2026-12-05).
+  def label
+    return nil unless citation.is_a?(Hash)
+
+    book = citation["book"].to_s.split(/;\s*|(?<=\.)\s+/).map { |part| part.strip.delete_suffix(".") }
+                                .reject { |part| part.blank? || part.match?(INTERNAL_CLAUSE) }.join("; ")
+    return nil if book.blank?
+
+    ref = citation["ref"].to_s.strip
+    [ book, (ref unless ref == "-" || ref.match?(INTERNAL_CLAUSE)) ].compact_blank.join(", ")
   end
 
   def needs_mufti_review?

@@ -165,7 +165,7 @@ assets:
     rule: market_value_as_trade_goods
     citation: { book: "Team adoption; IIFA Res. 237 postponed the ruling", ref: "matrix contemporary table: crypto" }
     status: adopted
-    note: "No madhhab text; needs mufti confirmation."
+    note: "No madhhab text; needs mufti review."
   trade_goods_valuation:
     rule: market_value_on_due_date
     citation: { book: "Tuhfat al-Muhtaj; Rawdat al-Talibin", ref: "matrix G3; 2/212, 2/267" }

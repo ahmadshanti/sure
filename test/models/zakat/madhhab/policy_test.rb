@@ -86,21 +86,32 @@ class Zakat::Madhhab::PolicyTest < ActiveSupport::TestCase
     assert adopted.adopted?
     assert adopted.supported?
   end
-  # The page and the explanation show adopted rulings as the team's choice.
-  test "a ruling is labelled by its status for the explanation" do
+  # The user sees a ruling's citation only; status, basis and note stay in
+  # the policy file for internal review (team override, 2026-12-05).
+  test "a ruling is labelled by its citation only" do
     policy = Zakat::Madhhab::Policy.for(:shafii)
+    documented = policy.decision("hawl.after_break")
 
-    assert_equal "adopted by the team as the prevailing Shafi'i view", policy.decision("lots.value_changes").label("shafii")
-    assert_equal "documented", policy.decision("hawl.after_break").label("shafii")
-    assert_equal "unsupported: no ruling in the policy file", policy.decision("hawl.no_such_rule").label("shafii")
+    assert_equal [ documented.citation["book"], documented.citation["ref"] ].compact_blank.join(", "), documented.label
+    assert_nil policy.decision("hawl.no_such_rule").label
   end
-  test "a ruling adopted for mufti review says so, and a cautious one is named as such" do
+
+  test "a citation clause naming the team, the cautious option or mufti review is not shown" do
     maliki = Zakat::Madhhab::Policy.for(:maliki)
     shafii = Zakat::Madhhab::Policy.for(:shafii)
 
-    assert_equal "adopted by the team as the cautious option, under which zakat is not missed; needs mufti review",
-                 maliki.decision("assets.trade_goods_trader_type").label("maliki")
-    assert_equal "adopted by the team as the prevailing Shafi'i view; needs mufti review",
-                 shafii.decision("hawl.trade_goods_with_cash_dip").label("shafii")
+    assert_equal "Mudir values yearly, muhtakir pays once on sale (al-Sharh al-Kabir with Dasuqi); Sure cannot tell them apart, 1/471-475",
+                 maliki.decision("assets.trade_goods_trader_type").label
+    assert_nil shafii.decision("lots.value_changes").label
+  end
+
+  test "no label in any policy names the team, the cautious option, adoption or mufti review" do
+    Zakat::MADHHABS.each do |madhhab|
+      policy = Zakat::Madhhab::Policy.for(madhhab)
+      keys = policy.to_h.flat_map { |section, rules| rules.is_a?(Hash) ? rules.keys.map { |rule| "#{section}.#{rule}" } : [ section ] }
+      keys.each do |key|
+        assert_no_match(/team|cautious|mufti|adopt/i, policy.decision(key).label.to_s, "#{madhhab} #{key}")
+      end
+    end
   end
 end

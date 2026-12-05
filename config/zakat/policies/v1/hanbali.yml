@@ -156,7 +156,7 @@ assets:
     rule: market_value_as_trade_goods
     citation: { book: "Team adoption; IIFA Res. 237 postponed the ruling", ref: "matrix contemporary table: crypto" }
     status: adopted
-    note: "No madhhab text; needs mufti confirmation."
+    note: "No madhhab text; needs mufti review."
   trade_goods_valuation:
     rule: market_value_on_due_date
     citation: { book: "al-Mughni via IslamQA 65515 (secondary)", ref: "4/249" }
@@ -191,6 +191,6 @@ loss_after_due:
   rule: stays_owed
   citation: { book: "Team adoption; follows payment.timing (fawr) and arrears.stays_owed", ref: "al-Insaf 3/186" }
   status: adopted
-  note: "Needs a Hanbali text or mufti confirmation; the app only records it as a user-declared cancellation."
+  note: "Needs a Hanbali text or mufti review; the app only records it as a user-declared cancellation."
 
 out_of_scope: [jewellery, gemstones, livestock, crops]

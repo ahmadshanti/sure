@@ -36,6 +36,18 @@ class Zakat::LedgerEntryTest < ActiveSupport::TestCase
     assert entry.reload.accepted_at.present?
   end
 
+  test "a rejected correction is no longer pending and cannot then be accepted" do
+    @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: { "pool" => 100_000 })
+    entry = build_entry(kind: "overpayment", hawl: @hawl, reason: "recomputed").tap(&:save!)
+
+    entry.reject!
+
+    assert entry.reload.rejected?
+    assert_not_includes Zakat::LedgerEntry.pending, entry
+    assert_raises(ActiveRecord::RecordInvalid) { entry.accept! }
+    assert_equal BigDecimal("2500"), @hawl.reload.remaining
+  end
+
   test "the same idempotency key cannot be recorded twice for a hawl" do
     @hawl.finalize!(amount: 2_500, currency: "ILS", snapshot: { "pool" => 100_000 })
     build_entry(kind: "payment", hawl: @hawl, idempotency_key: "k1").save!

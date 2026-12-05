@@ -225,7 +225,7 @@ class Zakat::HawlFigures
       {
         "rule_key" => decision.rule_key, "status" => decision.status.to_s, "value" => decision.value,
         "citation" => decision.citation, "basis" => decision.basis, "note" => decision.note,
-        "label" => decision.label(hawl.madhhab)
+        "label" => decision.label
       }
     end
 end

@@ -8,7 +8,9 @@
 # - cancellation: the user declares the wealth was lost after the due date
 #   without negligence (Maliki and others); it also needs acceptance
 #
-# Rows are never edited. The only allowed change is accepting a correction.
+# Rows are never edited. The only allowed change is the user's answer to a
+# proposed correction: accepted (it counts) or rejected (it never counts, and
+# the same recomputed figure is not proposed again).
 class Zakat::LedgerEntry < ApplicationRecord
   belongs_to :user
   belongs_to :hawl, class_name: "Zakat::Hawl", optional: true, inverse_of: :ledger_entries
@@ -24,11 +26,12 @@ class Zakat::LedgerEntry < ApplicationRecord
   validates :reason, presence: true, if: :correction?
   validate :hawl_is_finalized, on: :create, unless: :advance?
   validate :only_acceptance_changes, on: :update
+  validate :accepted_or_rejected_once, on: :update
 
   before_validation :default_group_key, on: :create
 
   scope :accepted, -> { where.not(accepted_at: nil) }
-  scope :pending, -> { where(accepted_at: nil) }
+  scope :pending, -> { where(accepted_at: nil, rejected_at: nil) }
 
   # The idempotency key of the payment rows that apply an advance to a hawl.
   def self.application_key(advance)
@@ -47,6 +50,18 @@ class Zakat::LedgerEntry < ApplicationRecord
     update!(accepted_at: Time.current)
   end
 
+  def reject!
+    update!(rejected_at: Time.current)
+  end
+
+  def rejected?
+    rejected_at.present?
+  end
+
+  def pending?
+    accepted_at.nil? && rejected_at.nil?
+  end
+
   private
     def default_group_key
       self.group_key ||= SecureRandom.uuid
@@ -59,8 +74,15 @@ class Zakat::LedgerEntry < ApplicationRecord
     end
 
     def only_acceptance_changes
-      return if (changes.keys - %w[accepted_at updated_at]).empty?
+      return if (changes.keys - %w[accepted_at rejected_at updated_at]).empty?
 
       errors.add(:base, "ledger entries are append-only")
+    end
+
+    def accepted_or_rejected_once
+      return unless accepted_at_was.present? || rejected_at_was.present?
+      return unless accepted_at_changed? || rejected_at_changed?
+
+      errors.add(:base, "a correction is accepted or rejected once")
     end
 end

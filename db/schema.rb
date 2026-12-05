@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3233,6 +3233,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_130000) do
     t.string "kind", null: false
     t.date "paid_on", null: false
     t.text "reason"
+    t.datetime "rejected_at"
     t.datetime "updated_at", null: false
     t.uuid "user_id", null: false
     t.index ["entry_id"], name: "index_zakat_ledger_entries_on_entry_id"
@@ -3240,6 +3241,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_130000) do
     t.index ["hawl_id"], name: "index_zakat_ledger_entries_on_hawl_id"
     t.index ["user_id", "idempotency_key", "hawl_id"], name: "index_zakat_ledger_entries_idempotency", unique: true, nulls_not_distinct: true
     t.index ["user_id"], name: "index_zakat_ledger_entries_on_user_id"
+    t.check_constraint "accepted_at IS NULL OR rejected_at IS NULL", name: "zakat_ledger_entries_accepted_or_rejected"
     t.check_constraint "amount > 0::numeric", name: "zakat_ledger_entries_amount_positive"
     t.check_constraint "kind::text = 'advance'::text OR hawl_id IS NOT NULL", name: "zakat_ledger_entries_hawl_required"
     t.check_constraint "kind::text = ANY (ARRAY['payment'::character varying::text, 'advance'::character varying::text, 'arrears'::character varying::text, 'overpayment'::character varying::text, 'cancellation'::character varying::text])", name: "zakat_ledger_entries_kind_known"

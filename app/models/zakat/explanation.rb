@@ -6,10 +6,9 @@
 #   │   └── line per account (amount) -> decision -> citation
 #   └── rules: the madhhab's rulings the pool and hawls rest on -> citation
 #
-# Each decision's label says its standing ("documented", "adopted by the
-# team as the prevailing Maliki view", "...; needs mufti review"), from
-# Zakat::Decision#label. The page and the docs render from this tree, so no
-# ruling text is written twice.
+# Each decision is labelled by its citation only (Zakat::Decision#label);
+# whether the team adopted it stays in the policy file for internal review.
+# The page renders from this tree, so no ruling text is written twice.
 class Zakat::Explanation
   # kind: :result, :pool, :nisab, :line, :rules, :decision or :citation.
   # key: status, account id or rule key. value: an amount, a rule value or a URL.
@@ -73,13 +72,13 @@ class Zakat::Explanation
     end
 
     def decision_node(decision)
-      Node.new(kind: :decision, key: decision.rule_key, label: decision.label(@madhhab), value: decision.value,
-               status: decision.status, children: [ citation_node(decision.citation) ].compact)
+      Node.new(kind: :decision, key: decision.rule_key, label: decision.label, value: decision.value,
+               status: decision.status, children: [ citation_node(decision) ].compact)
     end
 
-    def citation_node(citation)
-      return nil unless citation.is_a?(Hash) && citation["book"].present?
+    def citation_node(decision)
+      return nil if decision.label.nil?
 
-      Node.leaf(kind: :citation, label: [ citation["book"], citation["ref"] ].compact_blank.join(", "), value: citation["url"])
+      Node.leaf(kind: :citation, label: decision.label, value: decision.citation["url"])
     end
 end

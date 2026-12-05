@@ -241,13 +241,14 @@ class Zakat::HawlEngineTest < ActiveSupport::TestCase
     assert_equal before, profile.hawls.order(:lot_key, :started_on).map { |hawl| hawl.attributes.except("updated_at") }
   end
 
-  test "adopted lot rulings are labelled as the team's in the explanation" do
+  test "adopted lot rulings are not labelled as the team's" do
     profile = zakat_profile(:shafii)
     cash_account({ @start - 1 => 0, @start..@to => 20_000 })
 
     decision = run_engine(profile).decisions.find { |d| d.rule_key == "lots.value_changes" }
 
-    assert_equal "adopted by the team as the prevailing Shafi'i view", decision.label("shafii")
+    assert decision.adopted?
+    assert_nil decision.label, "a team-decision citation is not shown to the user"
   end
 
   test "a back-dated entry 8 months ago moves the running hawl after a re-run" do

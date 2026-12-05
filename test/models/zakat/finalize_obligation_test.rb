@@ -30,7 +30,8 @@ class Zakat::FinalizeObligationTest < ActiveSupport::TestCase
     assert_equal [ "cash" ], hawl.snapshot["lines"].map { |line| line["category"] }
     rate = hawl.snapshot["decisions"].find { |decision| decision["rule_key"] == "rate" }
     assert_equal "Radd al-Muhtar", rate.dig("citation", "book")
-    assert_equal "documented", rate["label"]
+    assert_equal "applied", rate["status"]
+    assert_equal "Radd al-Muhtar, 2/298", rate["label"]
 
     before = hawl.attributes
     assert_equal :already_finalized, finalize(hawl).status

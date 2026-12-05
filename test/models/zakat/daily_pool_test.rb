@@ -46,7 +46,8 @@ class Zakat::DailyPoolTest < ActiveSupport::TestCase
 
     assert_equal :excluded, line.status
     assert_equal "assets.personal_use", line.decision.rule_key
-    assert_equal "adopted by the team as the prevailing Hanbali view", line.decision.label("hanbali")
+    assert line.decision.adopted?
+    assert_no_match(/team|cautious|mufti|adopt/i, line.decision.label.to_s)
   end
 
   test "a loan reduces the pool only where the madhhab deducts debt" do
