@@ -33,8 +33,54 @@ class Zakat::AssessmentTest < ActiveSupport::TestCase
     result = assess
 
     assert_equal :needs_input, result.status
-    assert_equal [ [ :needs_input, shared.id, "share_percent" ] ],
+    assert_equal [ [ :needs_input, shared.id, "share_percent" ], [ :unknown, empty_shared.id, "needs_input" ] ],
                  result.blockers.map { |blocker| [ blocker.kind, blocker.account_id, blocker.rule ] }
+  end
+
+  # Team rule: a line is material when its value is not zero. An unanswered
+  # line worth nothing cannot change the figure, so the result is partial,
+  # not final, and names the line.
+  test "an unanswered share on an empty account makes the result partial" do
+    zakat_profile(:shafii)
+    cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
+    empty_shared = zakat_account(Depository, user: users(:sso_only))
+    AccountShare.create!(account: empty_shared, user: zakat_user, permission: "read_only", include_in_finances: true)
+    zakat_balances(empty_shared, { @from..@as_of => 0 })
+
+    result = assess
+
+    assert_equal :partial, result.status
+    assert_equal [ [ :unknown, empty_shared.id, "needs_input" ] ],
+                 result.blockers.map { |blocker| [ blocker.kind, blocker.account_id, blocker.rule ] }
+    assert_equal BigDecimal("500"), result.expected
+  end
+
+  test "an empty account with no exchange rate makes the result partial, not held" do
+    zakat_profile(:shafii)
+    cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
+    empty_yen = zakat_account(Depository, currency: "JPY")
+    zakat_setting(empty_yen, "cash")
+    zakat_balances(empty_yen, { @from..@as_of => 0 })
+
+    result = assess
+
+    assert_equal :partial, result.status
+    assert_equal [ [ :unknown, empty_yen.id, "held" ] ],
+                 result.blockers.map { |blocker| [ blocker.kind, blocker.account_id, blocker.rule ] }
+    assert_equal BigDecimal("500"), result.expected
+  end
+
+  test "a non-zero account with no exchange rate holds the result" do
+    zakat_profile(:shafii)
+    cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
+    yen = zakat_account(Depository, currency: "JPY")
+    zakat_setting(yen, "cash")
+    zakat_balances(yen, { @from..@as_of => 1_000 })
+
+    result = assess
+
+    assert_equal :held, result.status
+    assert_nil result.expected
   end
 
   test "no price for today holds the result" do

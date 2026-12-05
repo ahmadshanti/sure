@@ -73,4 +73,6 @@ The team's product decisions. They are not research findings; the rulings themse
 | 14 | An adopted entry whose citation names only the team, or reads oddly once the review clauses are removed, gets a `display_citation`: the nearest real source in these files (matrix row, Maliki supplement, IIFA, a fatwa body or the classical book). With none, "General rule of the <madhhab> school; see docs/zakat.md". The internal citation and note stay as they are. | 2026-12-05 | `display_citation` in the policy files |
 | 15 | Schema: four tables (`zakat_profiles`, `zakat_account_settings`, `zakat_hawls`, `zakat_ledger_entries`); metal prices reuse `exchange_rates`. | 2026-12-04 | [zakat-architecture.md](../zakat-architecture.md), section 5 |
 
-Still open: the names and dates of the consulted muftis (to be recorded in `docs/zakat.md`), and a materiality threshold for the `partial` status.
+| 16 | Materiality: a line is material when its value is not zero. Any unanswered or unpriced line with a value blocks `final`; `partial` is only for such lines worth zero (and for an unsupported ruling, decision 3). | 2026-12-05 | `Zakat::Assessment#zero_value_unknowns`, `Zakat::DailyPool#build_day` |
+
+Still open: the names and dates of the consulted muftis (a TODO in `docs/zakat.md` for the team to fill in).

@@ -149,8 +149,8 @@ holds money that day.
 | --- | --- | --- |
 | `not_enrolled` | Zakat is off | The opt-in screen only |
 | `needs_input` | A question above is unanswered for an account holding money, or the nisab date is needed | The questions; no final figure |
-| `held` | A price for today, or for a due date, could not be found | "Waiting for a price"; Expected is not shown; a hawl past its due date shows as "due, waiting for a price" |
-| `partial` | A line or ruling is unsupported (only a policy key missing by mistake can cause this; no current policy file does) | Figures that leave that part out, labelled as partial |
+| `held` | A price for today, or for a due date, could not be found (gold or silver, or the exchange rate of an account holding money) | "Waiting for a price"; Expected is not shown; a hawl past its due date shows as "due, waiting for a price" |
+| `partial` | An unanswered or unpriced account is worth zero that day, so it cannot change the figure; or a ruling is unsupported (only a policy key missing by mistake can cause this; no current policy file does) | The full figures, labelled as partial |
 | `final` | Everything answered and priced | The full result |
 
 ## Prices
@@ -278,8 +278,9 @@ balances from their entries, so do not sync them.
 - **Citations only.** The page does not say which rulings are documented
   texts and which are the prevailing view the team adopted; that is in the
   policy files for review.
-- **Materiality threshold.** Any unanswered account holding money blocks
-  the result; there is no smaller threshold yet.
+- **Materiality.** A line is material when its value is not zero (team
+  decision). Any unanswered or unpriced line with a value blocks the final
+  result; there is no smaller threshold.
 
 ## Consulted scholars
 
@@ -287,7 +288,8 @@ The team consulted contemporary muftis on the questions the classical texts
 leave open, mainly which metal sets the nisab for paper money (decision 4
 below). Their names, dates and answers are to be recorded here by the team.
 
-<!-- TODO (team): fill in from the call notes. Do not publish without real entries. -->
+> **TODO (team):** add each consulted mufti's name, the date of the
+> consultation and the question answered, from the call notes.
 
 ## Decisions
 

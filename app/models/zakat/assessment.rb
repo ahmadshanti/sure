@@ -9,9 +9,12 @@
 #   needs_input  a material account needs the user's answer, or the user's
 #                nisab date is needed
 #   held         a price for as_of, or for a due date, could not be resolved
-#   partial      a line or rule is unsupported (only a policy key missing by
-#                mistake can do this; no current policy does)
+#   partial      a rule is unsupported (only a policy key missing by mistake
+#                can do this; no current policy does), or an unanswered or
+#                unpriced line is worth zero (blocker kind :unknown)
 #   final        everything resolved
+# Material means a non-zero value (team rule): any unanswered or unpriced
+# line with a value blocks final as needs_input or held.
 class Zakat::Assessment
   # days: every pool day the assessment walked (for the monthly breakdown).
   Result = Data.define(:status, :profile, :as_of, :currency, :expected, :hawls, :blockers, :explanation, :day, :plans, :decisions, :days) do
@@ -60,7 +63,7 @@ class Zakat::Assessment
       kinds = blockers.map(&:kind)
       if kinds.include?(:needs_input) then :needs_input
       elsif kinds.include?(:price_hold) then :held
-      elsif kinds.include?(:unsupported) then :partial
+      elsif kinds.include?(:unsupported) || kinds.include?(:unknown) then :partial
       else :final
       end
     end
@@ -79,13 +82,22 @@ class Zakat::Assessment
       questions = unresolved.select { |line| line.status == :needs_input }
       unanswered_shares = unanswered_share_ids(questions.map(&:account_id))
 
-      unresolved.map do |line|
+      material = unresolved.map do |line|
         if line.status == :needs_input
           rule = unanswered_shares.include?(line.account_id) ? "share_percent" : "category"
           Blocker.new(kind: :needs_input, account_id: line.account_id, rule: rule, date: day.date)
         else
           Blocker.new(kind: :unsupported, account_id: line.account_id, rule: line.decision&.rule_key, date: day.date)
         end
+      end
+      material + zero_value_unknowns(day)
+    end
+
+    # Team rule: an unanswered or unpriced line worth nothing that day cannot
+    # change the figure; it makes the result partial instead of final.
+    def zero_value_unknowns(day)
+      day.lines.select { |line| %i[needs_input held].include?(line.status) && !line.material? }.map do |line|
+        Blocker.new(kind: :unknown, account_id: line.account_id, rule: line.status.to_s, date: day.date)
       end
     end
 

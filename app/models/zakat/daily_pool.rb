@@ -122,7 +122,9 @@ class Zakat::DailyPool
       flags = Set.new
       flags << :needs_input if lines.any? { |line| line.status == :needs_input }
       flags << :unsupported if lines.any? { |line| line.status == :unsupported }
-      flags << :held if lines.any? { |line| line.status == :held }
+      # An unpriced line worth nothing cannot change the pool (team rule);
+      # the assessment reports it as partial instead.
+      flags << :held if lines.any? { |line| line.status == :held && line.material? }
 
       assets = sum(lines.select(&:counted?))
       metal_values = METAL_CATEGORIES.to_h { |metal| [ metal, sum(lines.select { |l| l.counted? && l.category == metal }) ] }
