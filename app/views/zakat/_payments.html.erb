@@ -9,11 +9,11 @@
       <% dashboard.pending_corrections.each do |entry| %>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-primary pt-3">
           <div>
-            <p class="text-sm text-primary">
+            <p class="text-sm text-primary privacy-sensitive">
               <%= t("zakat.ledger_kinds.#{entry.kind}") %>: <%= zakat_money(entry.amount, entry.currency) %>
               <% if entry.hawl %>· <%= t("zakat.payments.for_hawl", due: zakat_hijri_date(entry.hawl.due_on)) %><% end %>
             </p>
-            <p class="text-xs text-secondary"><%= entry.reason %></p>
+            <p class="text-xs text-secondary privacy-sensitive"><%= entry.reason %></p>
           </div>
           <div class="flex gap-2">
             <%= render DS::Button.new(text: t("zakat.payments.corrections.accept"), href: accept_zakat_correction_path(entry), method: :patch, size: :sm) %>
@@ -54,7 +54,7 @@
               <% if entry.hawl %>· <%= t("zakat.payments.for_hawl", due: zakat_hijri_date(entry.hawl.due_on)) %><% end %>
               <% if entry.rejected? %>· <%= t("zakat.payments.ledger.rejected") %><% end %>
             </span>
-            <span class="text-primary font-medium"><%= zakat_money(entry.amount, entry.currency) %></span>
+            <span class="text-primary font-medium privacy-sensitive"><%= zakat_money(entry.amount, entry.currency) %></span>
           </li>
         <% end %>
       </ul>

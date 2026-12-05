@@ -31,8 +31,8 @@
                   <tr data-zakat-month="<%= row.month.to_s %>" data-zakat-meets-nisab="<%= row.meets_nisab.nil? ? "unknown" : row.meets_nisab %>">
                     <td class="py-2 pr-4 text-primary"><%= t("zakat.monthly_breakdown.month", month: t("zakat.hijri_months.#{row.month.month_key}"), year: row.month.year) %></td>
                     <td class="py-2 pr-4 text-secondary"><%= l(row.date, format: :long) %></td>
-                    <td class="py-2 pr-4 text-right text-primary"><%= zakat_money(row.zakatable_value, currency) %></td>
-                    <td class="py-2 pr-4 text-right text-secondary"><%= row.nisab_value ? zakat_money(row.nisab_value, currency) : t("zakat.monthly_breakdown.no_price") %></td>
+                    <td class="py-2 pr-4 text-right text-primary privacy-sensitive"><%= zakat_money(row.zakatable_value, currency) %></td>
+                    <td class="py-2 pr-4 text-right text-secondary privacy-sensitive"><%= row.nisab_value ? zakat_money(row.nisab_value, currency) : t("zakat.monthly_breakdown.no_price") %></td>
                     <td class="py-2">
                       <% if row.meets_nisab.nil? %>
                         <%= render DS::Pill.new(label: t("zakat.monthly_breakdown.no_price"), tone: :gray) %>

@@ -20,7 +20,7 @@
               <p class="text-xs text-secondary"><%= t("zakat.timeline.broken_on", date: l(hawl.broken_on, format: :long)) %></p>
             <% end %>
             <% if hawl.finalized? %>
-              <p class="text-xs text-secondary">
+              <p class="text-xs text-secondary privacy-sensitive">
                 <%= t("zakat.timeline.obligation", due: zakat_money(hawl.amount_due, hawl.currency),
                                                    paid: zakat_money(row.paid, hawl.currency),
                                                    remaining: zakat_money(row.remaining, hawl.currency)) %>

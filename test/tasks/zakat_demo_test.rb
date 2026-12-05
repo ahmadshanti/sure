@@ -37,12 +37,17 @@ class ZakatDemoTest < ActiveSupport::TestCase
     assert_equal 2, payments.size
     assert_operator payments.first.paid_on, :<, payments.last.paid_on
     assert_equal %w[USD EUR], payments.map(&:currency)
-    assert_operator hawl.remaining, :>, 0
+    # By hand: Maliki nisab 85 g x 100 = 8,500; 2.5% of 12,000 = 300 due.
+    # Paid 120 USD + 100 EUR x 1.08 = 228, so 72 remains.
+    assert_equal BigDecimal("300"), hawl.amount_due
+    assert_equal BigDecimal("72"), hawl.remaining
 
     dashboard = Zakat::Dashboard.new(result: assess, user: demo_user)
     correction = dashboard.pending_corrections.sole
     assert_equal hawl, correction.hawl
     assert_equal "arrears", correction.kind
+    # By hand: 14,000 after the back-dated change x 2.5% = 350, so 50 more.
+    assert_equal BigDecimal("50"), correction.amount
   end
 
   test "the held demo shows the latest due hawl as due, waiting for a price" do

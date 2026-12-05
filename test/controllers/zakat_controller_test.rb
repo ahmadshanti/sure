@@ -32,6 +32,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#zakat-dashboard"
     assert_select "[data-zakat-figure]", count: 5
+    assert_select "[data-zakat-figure] .privacy-sensitive", count: 5
     assert_select "form[action=?] input[name=?][type=hidden]", zakat_payments_path, "zakat_payment[idempotency_key]"
     assert_select "form[action=?]", zakat_enrolment_path, count: 0
   end

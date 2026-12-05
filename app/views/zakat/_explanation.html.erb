@@ -6,7 +6,7 @@
 
   <% if pool %>
     <% nisab = pool.children.find { |node| node.kind == :nisab } %>
-    <p class="text-sm text-secondary">
+    <p class="text-sm text-secondary privacy-sensitive">
       <%= t("zakat.explanation.pool", date: l(pool.key, format: :long), amount: zakat_money(pool.value, currency)) %>
       <% if nisab %><%= t("zakat.explanation.nisab", amount: zakat_money(nisab.value, currency)) %><% end %>
     </p>
@@ -15,7 +15,7 @@
         <li class="py-2 space-y-1">
           <div class="flex flex-wrap justify-between gap-2 text-sm">
             <span class="text-primary"><%= line.label %></span>
-            <span class="text-primary">
+            <span class="text-primary privacy-sensitive">
               <%= line.value.nil? ? t("zakat.line_statuses.#{line.status}") : zakat_money(line.value, currency) %>
             </span>
           </div>

@@ -5,11 +5,11 @@
     <% if planner.due_now? %>
       <p class="text-sm text-primary"><%= t("zakat.plan.due_now") %></p>
     <% else %>
-      <p class="text-sm text-primary">
+      <p class="text-sm text-primary privacy-sensitive">
         <%= t("zakat.plan.monthly", amount: zakat_money(planner.monthly_saving, currency), count: planner.months_left) %>
       </p>
     <% end %>
-    <p class="text-xs text-secondary">
+    <p class="text-xs text-secondary privacy-sensitive">
       <%= t("zakat.plan.detail", expected: zakat_money(planner.expected, currency), saved: zakat_money(planner.saved, currency),
                                  due_on: zakat_hijri_date(planner.due_on)) %>
     </p>
