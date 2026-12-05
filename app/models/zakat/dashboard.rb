@@ -63,10 +63,17 @@ class Zakat::Dashboard
   # How much to set aside each month for the running hawl that falls due
   # first; nil without one or while today's figure is held.
   def planner
-    hawl = hawls.select { |row| row.running? && row.due_on > result.as_of }.min_by(&:due_on)
+    hawl = next_running_hawl
     return nil if hawl.nil? || result.expected.nil?
 
     Zakat::Planner.for(hawl, expected: result.expected, as_of: result.as_of)
+  end
+
+  # Month-end wealth against the nisab for the running hawl that falls due
+  # first and for the last finalized hawl, from the days already assessed.
+  def monthly_breakdowns
+    last_finalized = hawls.select(&:finalized?).max_by(&:due_on)
+    [ next_running_hawl, last_finalized ].compact.map { |hawl| Zakat::MonthlyBreakdown.new(hawl: hawl, days: result.days) }
   end
 
   def pending_corrections
@@ -80,6 +87,10 @@ class Zakat::Dashboard
   private
     def hawls
       result.hawls
+    end
+
+    def next_running_hawl
+      hawls.select { |row| row.running? && row.due_on > result.as_of }.min_by(&:due_on)
     end
 
     def question_account_ids

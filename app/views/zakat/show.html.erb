@@ -13,6 +13,7 @@
   <%= render "zakat/figures", figures: dashboard.figures %>
   <%= render "zakat/questions", dashboard: dashboard if dashboard.questions.any? %>
   <%= render "zakat/plan", planner: dashboard.planner, currency: result.currency %>
+  <%= render "zakat/monthly_breakdown", breakdowns: dashboard.monthly_breakdowns, currency: result.currency %>
   <%= render "zakat/timeline", rows: dashboard.timeline %>
   <%= render "zakat/payments", dashboard: dashboard, options: @payment_options, currency: result.currency %>
   <%= render "zakat/explanation", explanation: result.explanation, currency: result.currency if result.explanation %>

@@ -48,13 +48,33 @@ class Zakat::DashboardTest < ActiveSupport::TestCase
     assert_equal [ question ], dashboard(blockers: [ question, hold ]).questions
   end
 
+  test "monthly breakdowns: the running hawl, then the last finalized one, from the assessed days" do
+    finalized_hawl(Date.new(2024, 1, 1), 300)
+    last = finalized_hawl(Date.new(2024, 12, 20), 200)
+    running = running_hawl(Date.new(2025, 12, 10))
+    days = [ last.started_on + 3, running.started_on + 3 ].map { |date| pool_day(date) }
+
+    breakdowns = dashboard(days: days).monthly_breakdowns
+
+    assert_equal [ running, last ], breakdowns.map(&:hawl)
+    assert_equal [ [ running.started_on + 3 ], [ last.started_on + 3 ] ], breakdowns.map { |b| b.rows.map(&:date) }
+  end
+
   private
-    def dashboard(status: :final, expected: BigDecimal("0"), blockers: [])
+    def dashboard(status: :final, expected: BigDecimal("0"), blockers: [], days: [])
       result = Zakat::Assessment::Result.new(
         status: status, profile: @profile, as_of: @as_of, currency: "USD", expected: expected,
-        hawls: @profile.hawls.order(:due_on, :lot_key).to_a, blockers: blockers, explanation: nil, day: nil, plans: [], decisions: []
+        hawls: @profile.hawls.order(:due_on, :lot_key).to_a, blockers: blockers, explanation: nil, day: nil, plans: [], decisions: [],
+        days: days
       )
       Zakat::Dashboard.new(result: result, user: zakat_user)
+    end
+
+    def pool_day(date)
+      zero = BigDecimal("0")
+      Zakat::PoolDay.new(date: date, currency: "USD", assets_value: zero, debt_deduction: zero, zakatable_value: zero,
+                         nisab_value: nil, money_value: zero, gold_grams: zero, silver_grams: zero, silver_value: zero,
+                         trade_goods_value: zero, nisab_test: nil, lines: [], flags: [], new_money: zero, spending: zero)
     end
 
     def running_hawl(started_on, saved: 0, lot_key: "main")

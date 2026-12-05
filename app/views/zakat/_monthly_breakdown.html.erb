@@ -1,0 +1,52 @@
+<%# locals: (breakdowns:, currency:) %>
+<% if breakdowns.any? %>
+  <%= render DS::Card.new(class: "gap-4", id: "monthly-breakdown") do %>
+    <div>
+      <h2 class="text-lg font-medium text-primary"><%= t("zakat.monthly_breakdown.title") %></h2>
+      <p class="text-xs text-secondary"><%= t("zakat.monthly_breakdown.intro") %></p>
+    </div>
+    <% breakdowns.each do |breakdown| %>
+      <% hawl = breakdown.hawl %>
+      <div class="space-y-2" data-zakat-breakdown="<%= hawl.state %>">
+        <h3 class="text-sm font-medium text-primary">
+          <%= t("zakat.monthly_breakdown.hawl.#{hawl.finalized? ? "finalized" : "running"}",
+                start: zakat_hijri_date(hawl.started_on), due: zakat_hijri_date(hawl.due_on)) %>
+        </h3>
+        <% if breakdown.rows.empty? %>
+          <p class="text-xs text-secondary"><%= t("zakat.monthly_breakdown.empty") %></p>
+        <% else %>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="border-b border-primary">
+                <tr>
+                  <th class="py-2 pr-4 text-left text-xs font-medium text-secondary"><%= t("zakat.monthly_breakdown.columns.month") %></th>
+                  <th class="py-2 pr-4 text-left text-xs font-medium text-secondary"><%= t("zakat.monthly_breakdown.columns.date") %></th>
+                  <th class="py-2 pr-4 text-right text-xs font-medium text-secondary"><%= t("zakat.monthly_breakdown.columns.wealth") %></th>
+                  <th class="py-2 pr-4 text-right text-xs font-medium text-secondary"><%= t("zakat.monthly_breakdown.columns.nisab") %></th>
+                  <th class="py-2 text-left text-xs font-medium text-secondary"><%= t("zakat.monthly_breakdown.columns.met") %></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-primary">
+                <% breakdown.rows.each do |row| %>
+                  <tr data-zakat-month="<%= row.month.to_s %>" data-zakat-meets-nisab="<%= row.meets_nisab.nil? ? "unknown" : row.meets_nisab %>">
+                    <td class="py-2 pr-4 text-primary"><%= t("zakat.monthly_breakdown.month", month: t("zakat.hijri_months.#{row.month.month_key}"), year: row.month.year) %></td>
+                    <td class="py-2 pr-4 text-secondary"><%= l(row.date, format: :long) %></td>
+                    <td class="py-2 pr-4 text-right text-primary"><%= zakat_money(row.zakatable_value, currency) %></td>
+                    <td class="py-2 pr-4 text-right text-secondary"><%= row.nisab_value ? zakat_money(row.nisab_value, currency) : t("zakat.monthly_breakdown.no_price") %></td>
+                    <td class="py-2">
+                      <% if row.meets_nisab.nil? %>
+                        <%= render DS::Pill.new(label: t("zakat.monthly_breakdown.no_price"), tone: :gray) %>
+                      <% else %>
+                        <%= render DS::Pill.new(label: t("zakat.monthly_breakdown.#{row.meets_nisab ? "met" : "not_met"}"), tone: row.meets_nisab ? :green : :red) %>
+                      <% end %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

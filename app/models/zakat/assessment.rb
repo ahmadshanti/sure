@@ -13,7 +13,12 @@
 #                mistake can do this; no current policy does)
 #   final        everything resolved
 class Zakat::Assessment
-  Result = Data.define(:status, :profile, :as_of, :currency, :expected, :hawls, :blockers, :explanation, :day, :plans, :decisions)
+  # days: every pool day the assessment walked (for the monthly breakdown).
+  Result = Data.define(:status, :profile, :as_of, :currency, :expected, :hawls, :blockers, :explanation, :day, :plans, :decisions, :days) do
+    def initialize(days: [], **rest)
+      super
+    end
+  end
 
   # kind: :needs_input, :price_hold or :unsupported. rule: the question
   # (share_percent, category, nisab_start_date), the held point (as_of,
@@ -46,7 +51,7 @@ class Zakat::Assessment
     Result.new(
       status: status, profile: @profile, as_of: @as_of, currency: pool.currency, expected: expected,
       hawls: @profile.hawls.order(:due_on, :lot_key).to_a, blockers: blockers, explanation: explanation,
-      day: day, plans: engine.plans, decisions: engine.decisions
+      day: day, plans: engine.plans, decisions: engine.decisions, days: pool.days
     )
   end
 

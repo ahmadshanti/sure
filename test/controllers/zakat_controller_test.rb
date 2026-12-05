@@ -36,6 +36,19 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", zakat_enrolment_path, count: 0
   end
 
+  test "the monthly breakdown lists month-end wealth against the nisab for the running hawl" do
+    zakat_metal_price(100, (Date.current - Zakat::LOOKBACK_DAYS)..Date.current)
+    zakat_profile(:maliki).update!(nisab_reached_on: Date.current - 60)
+    account = zakat_account(Depository)
+    zakat_setting(account, "cash")
+    zakat_balances(account, { (Date.current - 60)..Date.current => 10_000 })
+
+    get zakat_url
+
+    assert_select "#monthly-breakdown [data-zakat-month]", minimum: 2
+    assert_select "#monthly-breakdown [data-zakat-month][data-zakat-meets-nisab=true]", minimum: 1
+  end
+
   # The engine keeps such a hawl "running" with a due_date price hold
   # (team decision); the assessment is stubbed with that result so the test
   # is about what the page shows.

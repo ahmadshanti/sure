@@ -128,6 +128,23 @@ en:
         other: Set aside %{amount} a month for %{count} Hijri months to be ready by the end of your year.
       detail: "Expected %{expected}, saved %{saved}, year ends %{due_on}."
       note: Saving is only a plan. It is not recorded as a payment.
+    monthly_breakdown:
+      title: Month by month
+      intro: Your zakatable wealth on the last day of each Hijri month, against that day's nisab.
+      hawl:
+        running: "Current year: %{start} to %{due}"
+        finalized: "Last completed year: %{start} to %{due}"
+      empty: No recorded days in this year yet.
+      month: "%{month} %{year}"
+      columns:
+        month: Hijri month
+        date: Month end
+        wealth: Zakatable wealth
+        nisab: Nisab
+        met: Nisab met
+      met: Met
+      not_met: Not met
+      no_price: No price
     timeline:
       title: Your zakat years (hawl)
       empty: No zakat year has started yet. One starts on the first day your zakatable wealth reaches the nisab.
