@@ -1,254 +1,310 @@
-<!--
-DRAFT (Baraa, 2026-12-05). Step 8 polishes this against the shipped code.
-Before submission, check:
-  - every feature described below exists in the final code (steps 2-7);
-  - the "Consulted scholars" section has real names, dates and answers;
-  - policy citations match config/zakat/policies/v1/*.yml exactly.
--->
-
 # Zakat
 
-Sure can estimate a user's zakat from the accounts and balances it already
-keeps. The feature is **opt-in**: nobody sees madhhab questions or zakat
-figures until they turn it on.
+Sure can estimate a user's zakat from the accounts and daily balances it
+already keeps. The feature is **opt-in**: nobody sees madhhab questions or
+zakat figures until they turn it on.
 
-This is an aid for planning, not a fatwa. Every figure shows the rule it used
-and where that rule comes from, and the page tells users to ask a scholar
-they trust about their own case.
+This is an aid for planning, not a fatwa. Every figure shows the ruling it
+used and where that ruling comes from, and the page tells users to ask a
+scholar they trust about their own case.
 
-## What the user sees
-
-The **Zakat** page shows five separate figures. They are never merged,
-because each means something different:
-
-| Figure | Meaning |
-| --- | --- |
-| **Expected** | An estimate for the hawl that is still running. It changes as the user's records change. |
-| **Due** | The amount fixed on the due date of each completed hawl. It does not change after that day. |
-| **Saved** | Money the user has set aside for zakat. This is planning only; saving is not paying. |
-| **Paid** | Payments the user has recorded. |
-| **Remaining** | Due + accepted corrections − Paid, for each hawl. |
-
-Below the figures:
-
-- **How it was calculated**: one line per account with its balance, the
-  user's ownership share, the rule applied, and a citation for that rule.
-- **The hawl**: start date and due date in Hijri and Gregorian, and how far
-  through the year the user is.
-- **Month by month**: the zakatable pool at the end of each month.
-- **Questions**: anything the app needs the user to answer before it can
-  count an account (see "Result status").
+The technical design is in [zakat-architecture.md](zakat-architecture.md).
+The research behind every ruling is in [zakat-research/en/](zakat-research/en/)
+(see [Research and sources](#research-and-sources)).
 
 ## Setting it up
 
-1. Turn zakat on and choose a madhhab: **Hanafi, Maliki, Shafi'i or
-   Hanbali**.
+1. Turn zakat on (**Zakat** page) and choose a madhhab: **Hanafi, Maliki,
+   Shafi'i or Hanbali**. There are no country or regional profiles and no
+   per-rule switches.
 2. Hanafi users also choose the metal that sets the nisab for paper money:
-   **gold or silver**. The other three madhhabs use gold (see the decisions
-   below).
-3. Answer the questions the app asks about specific accounts, for example
-   your ownership share of an account someone shared with you, or whether
-   a retirement fund can be withdrawn.
+   **gold or silver** (`zakat_profiles.hanafi_nisab_metal`). The other three
+   madhhabs use gold.
+3. Answer the questions the page asks (see [Questions](#questions)).
 
-Changing madhhab later is allowed. Hawls that are already finalized keep the
-madhhab they were calculated under. For a hawl that is still running, the
-user chooses to **continue** it under the new madhhab or **restart** it from
-the day of the change.
+Zakat can be turned off in the settings. The profile, hawls and ledger are
+kept, so opting in again with the same madhhab picks up where the user left
+off. Opting in again with a **different** madhhab (or Hanafi metal) is a
+madhhab change and goes through `Zakat::ChangeMadhhab` in restart mode: the
+running hawl ends and a new one starts that day. It is refused while a hawl
+is due and not yet finalized (`Zakat::Enrol`).
+
+### Changing madhhab
+
+From the settings, the user chooses what happens to the running hawl:
+
+- **continue**: a new hawl under the new madhhab with the same start date,
+  linked to the old one (`continued_from`);
+- **restart**: a new hawl from the day of the change.
+
+Finalized hawls keep the madhhab, policy version and snapshot they were
+fixed under. A hawl that is due but not finalized belongs to the old
+madhhab, so the change waits until it is finalized.
+
+## What the user sees
+
+The page shows five separate figures. They are never merged, because each
+means something different:
+
+| Figure | Meaning |
+| --- | --- |
+| **Expected** | 2.5% of today's zakatable wealth while a hawl is running. An estimate that moves as records change. Not shown while today's price is missing. |
+| **Due** | The amounts fixed on the due dates of finalized hawls. They never change after that day. |
+| **Saved** | What the user set aside for the running hawl. Planning only; saving is not paying. |
+| **Paid** | Accepted payments allocated to finalized hawls. |
+| **Remaining** | Due + accepted arrears − accepted overpayments and cancellations − payments, per hawl, never below zero. |
+
+Below the figures:
+
+- **Status** banner (see [Result status](#result-status)).
+- **Questions** the user must answer before an account can count.
+- **Optional monthly saving**: `max(0, (expected − saved) / Hijri months
+  left)`. With no month left the page says the year ends this month; it
+  never divides by zero. Saving is never recorded as a payment.
+- **Month by month**: for the running hawl and for the last finalized one,
+  the zakatable wealth on the last day of each Hijri month (or the latest
+  day, for the month in progress), that day's nisab, and whether it was
+  met. Built from the days the assessment already loaded
+  (`Zakat::MonthlyBreakdown`).
+- **Your zakat years (hawl)**: every hawl with its Hijri and Gregorian
+  dates, madhhab and state (running, broken, due, finalized, or "due,
+  waiting for a price"), and for finalized ones what was due, paid and
+  remains.
+- **Payments**: pending corrections to accept or reject, the payment form
+  and the ledger.
+- **How it is worked out**: the zakatable wealth and nisab of the day, one
+  line per account (amount and status), and the rulings used, each with its
+  citation.
+
+### Citations only
+
+The page shows each ruling's **citation and nothing about who adopted it**
+(team decision, 2026-12-05). The policy file's `status`, `basis` and `note`
+fields are for internal review. `Zakat::Decision#label` shows, in order:
+
+1. `display_citation`, where the entry has one: the nearest real source from
+   the research for an adopted ruling whose citation only names the team or
+   reads oddly. With no source at all it reads "General rule of the
+   <madhhab> school; see docs/zakat.md".
+2. Otherwise the citation, without the clauses that name the team, the
+   cautious option, adoption or mufti review.
+
+A test (`test/models/zakat/policy_files_test.rb`) fails if an adopted ruling
+would show users the team, a policy key, the app or "no text found".
 
 ## Rules shared by all four madhhabs
 
 | Rule | Value |
 | --- | --- |
 | Rate | 2.5% (one fortieth) |
-| Year | Lunar (Hijri) only. The due date is the same Hijri day one year later. |
-| Nisab | Gold 85 g or silver 595 g, pure metal (20 mithqal / 200 dirhams, 7:10 weight ratio) |
-| Prices | Gold (XAU), silver (XAG) and exchange rates come from Sure's server-side rate providers, never from the user |
+| Year | Lunar (Hijri) only. The due date is the same Hijri day one year later (the 30th falls on the 29th in a 29-day month). |
+| Nisab | Gold 85 g or silver 595 g of pure metal |
+| Prices | Gold (`XAU`), silver (`XAG`) and exchange rates come only from the server (see [Prices](#prices)) |
+| Money | `BigDecimal` throughout; amounts stored as `decimal(19,4)` |
 
 ## Where the madhhabs differ
 
-Each madhhab's rules live in a policy file,
-`config/zakat/policies/v1/<madhhab>.yml`. Each rule in it has a citation
-taken from the team's research (`docs/zakat-research/en/`). The app adds no
-rule of its own.
+Each madhhab's rulings live in a policy file,
+`config/zakat/policies/v1/<madhhab>.yml`, copied from the
+[ruling matrix](zakat-research/en/04-madhhab-ruling-matrix.md) and the
+[Maliki supplement](zakat-research/en/05-maliki-supplement.md). Every entry
+has a `rule`, a `citation` and a `status` (`documented` or `adopted`). A
+ruling that is missing or has any other status is **unsupported**: the
+engine never applies a default.
 
 | Question | Hanafi | Maliki | Shafi'i | Hanbali |
 | --- | --- | --- | --- | --- |
-| Must wealth stay above the nisab all year? | No. Only at the start and the end of the hawl. A dip in between does not matter; only losing everything breaks it (Radd al-Muhtar 2/302) | Yes, all year (al-Dhakhira 3/34; al-Sharh al-Kabir 1/462) | Yes, all year. Even a short dip breaks the hawl (al-Majmu' 6/8) | Yes, all year, but a shortfall of one or two grains is excused (Kashshaf 2/178; al-Insaf 3/11) |
-| New money (salary, gift) | Joins the running hawl (Radd al-Muhtar 2/288) | Its own hawl from the day received (Dasuqi 1/459) | Its own hawl, but counted with existing wealth to reach the nisab (al-Majmu' 5/364) | Its own hawl, but counted with existing wealth to reach the nisab (Kashshaf 2/176) |
-| Do the user's debts reduce zakat? | Yes, debts owed to people (Radd al-Muhtar 2/260) | Yes, against cash and trade goods, after other property the user owns is set against the debt (Dasuqi 1/480, 1/482–483) | No (Hashiyat Tuhfa 3/337) | Yes, on cash and trade goods (Kitab al-Zawa'id p. 209) |
-| Paper-money nisab metal | User's choice: gold or silver | Gold | Gold | Gold |
+| Must wealth stay above the nisab all year? | No: only at both ends of the hawl; only losing everything breaks it (Radd al-Muhtar 2/302) | Yes, all year (al-Dhakhira 3/34; al-Sharh al-Kabir 1/462) | Yes, all year; any end-of-day dip breaks it (al-Majmu' 6/8; Rawda 2/257) | Yes, all year, but a shortfall of one or two grains is excused (Kashshaf al-Qina' 2/177–178) |
+| New money (salary, gift) | Joins the running hawl (Radd al-Muhtar 2/288) | Its own hawl from the day received (al-Sharh al-Kabir with Dasuqi 1/461–463) | Its own hawl, counted with existing wealth to reach the nisab (al-Majmu' 5/364–365) | Its own hawl, counted with existing wealth to reach the nisab (Kashshaf al-Qina' 2/176–177) |
+| Do the user's debts reduce zakat? | Yes, debts owed to people (Radd al-Muhtar 2/260–261) | Yes, against cash and trade goods, after non-zakatable property absorbs them (Dasuqi 1/458, 1/480, 1/482–483) | No (Hashiyat Tuhfat al-Muhtaj 3/337) | Yes (Kitab al-Zawa'id p. 209) |
+| Early payment counts if made | Any time (Radd al-Muhtar 2/293) | Up to one lunar month before (Dasuqi 1/502) | Up to one lunar year before (Rawda 2/212) | Up to one lunar year before |
+| Overpayment carries to the next hawl | Yes (Radd al-Muhtar 2/293) | No | No | No |
+| Paper-money nisab metal | The user's choice: gold or silver | Gold | Gold | Gold |
 
-When new money gets its own hawl, it becomes a separate **lot**. Spending
-comes out of the oldest lot first.
+When new money gets its own hawl it becomes a separate **lot**. Spending
+reduces the **oldest lot first**. Exchange-rate, metal-price and market
+moves are shared by the open lots in proportion to their value.
 
-### Where sources disagree or say nothing
+Where a madhhab's sources disagree or say nothing, the team adopted that
+madhhab's **prevailing view** (`status: adopted`, with the basis in the
+citation). Users see only the citation (above).
 
-Some questions have no clear answer in a madhhab's books, or its scholars
-disagree. In those cases the team adopted the **prevailing view of that
-madhhab**. The policy file marks these rules `status: adopted`, and the page
-labels them "adopted by the team as the prevailing view". The rest of the
-page treats them like any other rule, so they are visible and can be checked.
+## Questions
 
-## Decisions the team made
+The page asks instead of guessing (`needs_input`). An unanswered account
+counts as nothing until it is answered, and only blocks the result when it
+holds money that day.
 
-1. Zakat is opt-in. The madhhab is chosen when the user turns it on.
-2. Only the four madhhabs. No country or regional profiles.
-3. Lunar year only, at 2.5%.
-4. Paper money uses the gold nisab for Maliki, Shafi'i and Hanbali. Hanafi
-   users choose gold or silver. No classical text answers this question for
-   any madhhab, so it follows the team's consultations (below).
-5. Every rule comes from the policy files, each with a citation.
-6. Where a madhhab's sources disagree or are silent, its prevailing view is
-   adopted and labelled.
-7. The amount owed is fixed on the due date. Wealth gained after that waits
-   for the next hawl.
-8. A payment in another currency or in metal is converted at the rate of the
-   day it was paid. The amount owed does not change.
-9. Payments go to the oldest unpaid hawl first. A payment made before any
-   hawl is due is an advance, applied when the next hawl is finalized.
-10. Prices come only from the server: a stored rate from the last 24 hours,
-    then the primary provider, then the fallback provider. If all fail, the
-    result is held.
-11. The owner of an account starts at a 100% share. A person an account is
-    shared with must state their share. Shares in one account cannot add up
-    to more than 100%, so the same money is never counted twice.
+| Question | When |
+| --- | --- |
+| **Your share** of an account | The account is shared with the user. Its owner starts at 100%. Shares in one account cannot add up to more than 100%. |
+| **What the account holds** (category) | The category depends on intent: trading or holding investments, withdrawable or locked pensions, personal-use or rental property, trade goods. Pension wrappers are never classified by their tax type. Only users who may edit the account can set it. |
+| **When you first reached the nisab** | The balance history starts above the nisab, so the hawl's start is unknown. Stored as `zakat_profiles.nisab_reached_on`; the hawl runs from its latest lunar anniversary. |
 
 ## Result status
 
-| Status | What the user sees |
-| --- | --- |
-| Not enrolled | Only the opt-in screen |
-| Needs input | Questions to answer. No final figure until they are answered. |
-| Held | "Waiting for reliable prices." Balances are still shown, but no figure that depends on a missing price. |
-| Partial | A figure labelled "partial, not final", with the lines that are missing |
-| Final | Every input is known and every rule is cited |
+`Zakat::Assessment` gives one status; the first that applies wins.
 
-The app prefers showing no number to showing a wrong one.
+| Status | Meaning | What the user sees |
+| --- | --- | --- |
+| `not_enrolled` | Zakat is off | The opt-in screen only |
+| `needs_input` | A question above is unanswered for an account holding money, or the nisab date is needed | The questions; no final figure |
+| `held` | A price for today, or for a due date, could not be found | "Waiting for a price"; Expected is not shown; a hawl past its due date shows as "due, waiting for a price" |
+| `partial` | A line or ruling is unsupported (only a policy key missing by mistake can cause this; no current policy file does) | Figures that leave that part out, labelled as partial |
+| `final` | Everything answered and priced | The full result |
 
-## Keeping results up to date
+## Prices
 
-When the user adds, edits, deletes or imports a record, Sure rebuilds the
-account's daily balances. When that finishes, the zakat result is
-recalculated. This includes changes to records from earlier months.
+Prices are never accepted from the browser. No controller accepts a price,
+rate, nisab or amount owed; tests check the parameters are not permitted.
 
-- A **running** hawl simply updates: its figure is an estimate.
-- A **finalized** hawl is never rewritten. If a later change means the
-  amount should have been different, the app proposes a correction (an
-  arrears or an overpayment) with the old and new figures. The user reviews
-  it and accepts it before Remaining changes. The original record of the
-  calculation is kept.
+`Zakat::PriceResolver`, for one pair on one day:
 
-The recalculation runs for every enrolled user whose zakat counts the
-account: its owner, and users it is shared with who include it in their
-finances. It rechecks every finalized hawl that fell due in the last three
-lunar years. Several syncs in a row lead to one recalculation per user, and a
-failed sync leads to none. A zakat error is logged and never fails the sync.
+1. A stored rate in `exchange_rates`. One for a past date is valid forever;
+   one for today is valid for 24 hours after it was written.
+2. Sure's configured exchange-rate provider, then Frankfurter, which also
+   quotes `XAU` and `XAG` (per troy ounce; one gram is the ounce price /
+   31.1034768). An unreachable provider is skipped for one minute (circuit
+   breaker).
+3. Otherwise **held**: no price, never parity and never a guess.
 
-A daily job finalizes hawls that reach their due date. If a price for the due
-date is missing, or a question is unanswered, the hawl is not finalized and
-the job tries again the next day.
+For a whole period (`Zakat::RateTable`), stored rates are read in bulk. A
+day without its own rate takes the nearest earlier one within 5 days, as
+the providers do for weekends. A pair with nothing stored for a day is
+asked for **once for the rest of the period**, through the providers'
+range request. The quote used for a finalized hawl is copied into its
+snapshot with its source and time.
 
 ## Payments and obligations
 
-- **Fixing the amount.** On the due date the app works out the hawl again
-  from current data and fixes the amount (2.5% of that lot's value after
-  debts). It keeps a record of every account, share, price (with its source
-  and time) and ruling used. If a price is missing or a question is
-  unanswered, the hawl stays due and the app tries again the next day.
-- **Zakat still owed from an earlier year.** Every madhhab's file says unpaid
-  zakat from an earlier year is a debt that reduces the next year's base
-  (`arrears.prior_zakat_reduces_later_base`). If that debt takes the
-  holdings below the nisab, nothing is due that year (Maliki: oldest year
-  first, stop when the nisab breaks). For Maliki, property that is not
-  zakatable and that other debts have not already used absorbs this debt
-  first. If the user later records a payment for the earlier year, dated
-  before the later due date, the app proposes a correction to the later
-  year.
-- **Early payments.** A payment counts toward a hawl only within the
-  madhhab's limit before the due date (`payment.early_payment_limit`):
-  Hanafi, any time; Shafi'i and Hanbali, one lunar year; Maliki, one lunar
-  month. Money paid earlier stays as unallocated credit and is shown as
-  such.
-- **Paying too much.** The leftover after every due hawl is paid moves on to
-  the next hawl only where the madhhab allows it
-  (`payment.overpayment_carry_forward`: Hanafi yes, others no). Otherwise it
-  stays as unallocated credit.
-- **When the history starts above the nisab.** The app asks when the user
-  first reached the nisab and stores the date (`zakat_profiles.nisab_reached_on`).
-  The hawl then runs from the latest lunar anniversary of that date.
-- **Changing madhhab.** The user either continues the running hawl under the
-  new madhhab (same start date) or restarts it from the day of the change.
-  Earlier hawls keep their madhhab. A hawl that is due but not yet finalized
-  must be finalized first.
+- **Fixing the amount.** On or after the due date `Zakat::FinalizeObligation`
+  works the hawl out again from current data (`Zakat::HawlFigures`) and fixes
+  `amount_due` (2.5% of the lot's value on the due date after debts), the
+  currency, a snapshot of every account, share, price and ruling used, and a
+  checksum. The row is then read-only. A held price or an unanswered question
+  leaves the hawl `due`, to be retried the next day.
+- **Recording a payment.** `Zakat::RecordPayment` allocates a payment to the
+  finalized hawls with something left to pay, **oldest due date first**, one
+  ledger row per hawl under one `group_key`. A payment in another currency
+  is converted at the **payment-day** rate; the obligation does not change.
+  With no rate for that day nothing is recorded. The idempotency key makes a
+  repeated request return the rows it first wrote. A payment made before the
+  madhhab's early-payment limit stays an **advance** and is applied, oldest
+  hawl first, when a hawl is finalized.
+- **Zakat still owed from an earlier year** reduces the next year's base in
+  every madhhab (`arrears.prior_zakat_reduces_later_base`). If that takes the
+  holdings below the nisab nothing is due that year (Maliki: oldest year
+  first, stop when the nisab breaks). Paying an earlier year before a later
+  due date proposes a correction to the later year.
+
+### Corrections
+
+A finalized hawl is never rewritten. When a back-dated change means its
+amount should have been different, `Zakat::ProposeCorrection` adds a
+**pending** `arrears` or `overpayment` row with the recorded and recomputed
+figures in its reason. Proposing the same figure again returns the same row.
+The user **accepts** it (Remaining changes) or **rejects** it
+(`rejected_at`; the row stays in the ledger and never counts). The snapshot
+is kept either way.
+
+## Recalculation
+
+| Trigger | What runs |
+| --- | --- |
+| Opening the page | `Zakat::Assessment` reruns the hawl engine, which writes the running, broken and due hawls. Finalized hawls are never touched. |
+| An account sync finishes (entries added, edited, deleted or imported, including back-dated ones) | `Account::Syncer#perform_post_sync` queues `Zakat::RecalculateJob` for every enrolled user whose zakat counts the account (its owner, and users it is shared with who include it in their finances). The job reruns the assessment and proposes corrections for each finalized hawl due in the last three lunar years. A zakat error is logged and never fails the sync. |
+| Opting in, re-enrolling, changing madhhab | `Zakat::RecalculateJob` is queued. |
+| Every day | `Zakat::FinalizeDueHawlsJob` (`config/schedule.yml`) assesses every enrolled user and finalizes their due hawls, oldest first. |
+
+Runs for one user are serialized with an advisory lock
+(`Zakat::UserLock`), and a recalculation queued before the last run began is
+skipped as already covered.
+
+## Query budget
+
+The zakat code reads in bulk, so its cost does not grow with the number of
+days, hawls or accounts. Tests fail when a change adds a per-row query:
+
+| Path | Budget (measured) |
+| --- | --- |
+| Zakat page, one account and two hawls | ≤ 60 queries (51), including session and layout |
+| Zakat page with no gold or silver price stored | ≤ 60 queries (each missing pair is looked up once per period; before this it ran 1,114) |
+| Daily pool, three years, three accounts | ≤ 12 queries |
+
+## Demo data
+
+```sh
+bin/rails zakat:demo        # idempotent; prints the login
+bin/rails zakat:demo:held   # the same, with the gold price missing for the latest due date
+```
+
+Logs in as `zakat-demo@example.com` / `Password1!`, enrolled Maliki in a
+family of its own. The demo writes daily balances and prices straight into
+`balances` and `exchange_rates` (no provider calls) and then runs the real
+engine, finalization, two payments and a correction:
+
+- a **broken** hawl (cash fell below the nisab);
+- a **finalized** hawl with two payments on two dates (the second in euros,
+  converted at that day's rate) and a **pending correction** after a
+  back-dated balance change;
+- a **running** hawl;
+- status **needs input**: a joint account owned by the partner needs a
+  share, and a brokerage account needs a category.
+
+With `zakat:demo:held` the finalized hawl is instead "due, waiting for a
+price" (status `held`). Syncing the demo accounts would rebuild their
+balances from their entries, so do not sync them.
 
 ## Limits
-
-The app does not calculate the following. It shows these limits to the user
-instead of guessing:
 
 - **Jewellery.** Sure does not store jewellery items, weight, purity or use,
   which the madhhabs need to rule on it.
 - **Data Sure does not store.** If a ruling needs a fact Sure does not have,
-  the app asks the user. If it cannot ask, the case is left out of the
-  calculation and listed on the page.
-- **Livestock, crops, minerals and buried treasure.** These have other rates
-  and nisabs.
-- **Business zakat** beyond marking an account as trade goods.
-- **Moon sighting.** Hijri dates are calculated, so they can be a day or two
-  off a local moon-sighting calendar.
-- **Gregorian (solar) year.** Not offered; the team chose the lunar year.
-- **Shafi'i: profit sold and held as cash.** The azhar view gives profit
-  that is sold and kept as cash its own hawl. Every gain joins its principal
-  instead. Joining is the cautious choice, because zakat falls due sooner
-  rather than later (team decision, 2026-12-05).
-- **Rulings adopted for mufti review.** Nothing is left unsupported (team
-  rule). Where the policy files were silent, the team adopted the madhhab's
-  prevailing view from the research, or, where the research says nothing,
-  the cautious option under which zakat is not missed. Each is in the
-  policy file as `status: adopted` with the note "needs mufti review". That
-  status, basis and note are for internal review only: the page shows each
-  ruling's citation and nothing about who adopted it (team decision,
-  2026-12-05). The adopted rulings are:
-  - Maliki trade goods are a mudir's: valued and counted every year
-    (cautious; Sure cannot tell a mudir from a muhtakir).
-  - Maliki profit that completes holdings below the nisab dates the hawl
-    from the earliest day they were held (cautious).
-  - Maliki money moved in from a personal-use account (a car or home sold)
-    starts its own hawl, as the price of sold qinya does (Dasuqi 1/462).
-  - Shafi'i trade goods need the nisab at year end only, so a mid-year dip
-    does not break the hawl while they are held (Rawda 2/267).
-  - Shafi'i silver keeps its own hawl against its own 595 g nisab
-    (Rawda 2/257); silver bought during that hawl joins it (cautious).
-  - Shafi'i trade goods are valued in the account's currency, standing for
-    the currency they were bought with (Tuhfa, matrix G4).
-  - Shafi'i, Hanbali and Maliki: money moved in from another account that
-    does not count (a pension, say) joins the open lots (cautious).
-- **Lots and value changes.** Exchange-rate, metal-price and market moves
-  are shared by all open lots in proportion to their value.
-- **Duplicate background jobs elsewhere in Sure.** sidekiq-unique-jobs does
-  not deduplicate ActiveJob jobs (their lock arguments include the random
-  job id). Zakat::RecalculateJob coalesces its own runs; other jobs that rely
-  on the gem are out of scope here.
+  the page asks the user; otherwise it is out of scope. The policy files
+  record such cases (for example Maliki mudir or muhtakir trader: Sure cannot
+  tell them apart, so stock is treated as a mudir's and valued every year).
+- **Livestock, crops, minerals and buried treasure**, and business zakat
+  beyond marking an account as trade goods.
+- **Moon sighting.** Hijri dates are calculated (tabular calendar), so they
+  can be a day or two off a local moon-sighting calendar. No Gregorian year.
+- **One balance per day.** Sure stores end-of-day balances, so a dip inside a
+  day is not seen.
+- **Shafi'i: profit sold and held as cash.** The azhar view gives it its own
+  hawl; the engine joins every gain to its principal, under which zakat
+  falls due sooner rather than later.
+- **sidekiq-unique-jobs** does not deduplicate ActiveJob jobs (their lock
+  arguments include the random job id). `Zakat::RecalculateJob` coalesces
+  its own runs instead; finalization is guarded by a row lock.
+- **Citations only.** The page does not say which rulings are documented
+  texts and which are the prevailing view the team adopted; that is in the
+  policy files for review.
+- **Materiality threshold.** Any unanswered account holding money blocks
+  the result; there is no smaller threshold yet.
 
 ## Consulted scholars
 
-The team consulted contemporary muftis by phone on the questions the
-classical texts leave open, mainly which metal sets the nisab for paper
-money.
+The team consulted contemporary muftis on the questions the classical texts
+leave open, mainly which metal sets the nisab for paper money (decision 4
+below). Their names, dates and answers are to be recorded here by the team.
 
-<!-- TODO (Baraa): fill in from the call notes. Do not publish without real entries. -->
+<!-- TODO (team): fill in from the call notes. Do not publish without real entries. -->
 
-| Mufti | Madhhab / institution | Date | Question | Answer |
-| --- | --- | --- | --- | --- |
-| _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+## Decisions
+
+The team's decisions, with the research behind them, are listed in
+[zakat-research/README.md](zakat-research/README.md#decisions).
 
 ## Research and sources
 
-- `docs/zakat-research/en/04-madhhab-ruling-matrix.md`: all four madhhabs,
-  rule by rule, with citations.
-- `docs/zakat-research/en/05-maliki-supplement.md`: Maliki rules from
-  Hashiyat al-Dasuqi, with the values used in `maliki.yml`.
-- `docs/zakat-research/en/01-asset-types.md`,
-  `02-nisab-and-hawl.md`, `03-obligations-ledger.md`: asset types, nisab and
-  hawl, and how obligations and payments are recorded.
-- `docs/zakat-architecture.md`: the technical design.
+- [01-asset-types.md](zakat-research/en/01-asset-types.md): which asset
+  types are zakatable and how Sure's account types map to them.
+- [02-nisab-and-hawl.md](zakat-research/en/02-nisab-and-hawl.md): nisab
+  weights, the paper-money metal and how the hawl runs.
+- [03-obligations-ledger.md](zakat-research/en/03-obligations-ledger.md):
+  how obligations, payments and corrections are recorded.
+- [04-madhhab-ruling-matrix.md](zakat-research/en/04-madhhab-ruling-matrix.md):
+  all four madhhabs, ruling by ruling, with citations.
+- [05-maliki-supplement.md](zakat-research/en/05-maliki-supplement.md): the
+  Maliki rulings from Hashiyat al-Dasuqi, with the values used in
+  `maliki.yml`.
+- [zakat-architecture.md](zakat-architecture.md): the technical design.
