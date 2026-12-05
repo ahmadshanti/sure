@@ -108,6 +108,12 @@ debts:
     status: adopted
 
 lots:
+  transfer_in_from_uncounted:
+    rule: growth_of_open_lots   # a transfer from a pension, home or other uncounted account joins the open lots
+    citation: { book: "Team: cautious option (joining makes zakat due sooner); no Hanbali text found", ref: "-" }
+    status: adopted
+    basis: cautious
+    note: "needs mufti review"
   value_changes:
     rule: proportional_to_lot_value   # FX, gold/silver price and market moves: growth follows the money it grew on
     citation: { book: "Team decision 2026-12-05", ref: "-" }

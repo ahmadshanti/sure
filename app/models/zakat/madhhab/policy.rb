@@ -38,7 +38,8 @@ class Zakat::Madhhab::Policy < Zakat::Madhhab::Base
     status = entry.is_a?(Hash) && entry.key?("rule") ? STATUSES[entry["status"]] : nil
     return Zakat::Decision.unsupported(key.to_s) unless status
 
-    Zakat::Decision.new(rule_key: key.to_s, status: status, value: entry["rule"], citation: entry["citation"])
+    Zakat::Decision.new(rule_key: key.to_s, status: status, value: entry["rule"], citation: entry["citation"],
+                        basis: entry["basis"], note: entry["note"])
   end
 
   def rate

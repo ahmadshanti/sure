@@ -175,17 +175,65 @@ class Zakat::DailyPoolTest < ActiveSupport::TestCase
     assert_equal BigDecimal("5000"), zakat_pool(profile, @day, @day).days.first.debt_deduction
   end
 
-  test "a ruling the engine cannot apply marks the line UNSUPPORTED and keeps it out" do
-    profile = zakat_profile(:shafii)
+  # Team rule: nothing is unsupported. Every category under every madhhab
+  # resolves to a ruling the engine applies.
+  test "no category is unsupported in any madhhab" do
+    accounts = {
+      "cash" => Depository, "crypto" => Crypto, "gold" => OtherAsset, "silver" => OtherAsset,
+      "trade_goods" => OtherAsset, "investment_trading" => Investment, "investment_holding" => Investment,
+      "retirement_withdrawable" => Investment, "retirement_locked" => Investment, "personal_use" => Property,
+      "rental_property" => Property, "debt" => Loan, "excluded" => OtherAsset
+    }
+    zakat_metal_price(1, @day, metal: "silver")
+
+    Zakat::MADHHABS.each do |madhhab|
+      profile = zakat_profile(madhhab)
+      created = accounts.map do |category, type|
+        account = zakat_account(type)
+        zakat_balances(account, { @day => 1_000 })
+        zakat_setting(account, category)
+        account
+      end
+
+      day = zakat_pool(profile, @day, @day).days.first
+
+      assert_not_includes day.flags, :unsupported, madhhab
+      assert_equal [], day.lines.select { |line| line.status == :unsupported }.map(&:category), madhhab
+      profile.destroy!
+      created.each(&:destroy!)
+    end
+  end
+
+  test "Maliki trade goods count as a mudir's, labelled for mufti review" do
+    profile = zakat_profile(:maliki)
     stock = zakat_account(OtherAsset)
     zakat_balances(stock, { @day => 30_000 })
     zakat_setting(stock, "trade_goods")
 
-    day = zakat_pool(profile, @day, @day).days.first
+    line = zakat_pool(profile, @day, @day).days.first.lines.first
 
-    assert_equal 0, day.assets_value
-    assert_includes day.flags, :unsupported
-    assert_equal "hawl.trade_goods_nisab_check", day.lines.first.decision.rule_key
+    assert_equal [ :counted, BigDecimal("30000") ], [ line.status, line.amount ]
+    assert line.decision.needs_mufti_review?
+  end
+
+  test "Maliki: money from a personal-use account is new money; for Shafi'i it is growth" do
+    { "maliki" => 5_000, "shafii" => 0 }.each do |madhhab, expected|
+      profile = zakat_profile(madhhab)
+      car = zakat_account(Vehicle)
+      checking = zakat_account(Depository)
+      zakat_setting(car, "personal_use")
+      zakat_setting(checking, "cash")
+      zakat_balances(car, { @day => 0 })
+      zakat_balances(checking, { @day => 5_000 })
+      create_transfer(from_account: car, to_account: checking, amount: 5_000, date: @day)
+
+      day = zakat_pool(profile, @day, @day).days.first
+
+      assert_equal BigDecimal(expected.to_s), day.new_money, madhhab
+      assert_equal 0, day.spending, madhhab
+      profile.destroy!
+      [ car, checking ].each(&:destroy!)
+    end
   end
 
   test "salary is new money; a transfer between own accounts is not" do

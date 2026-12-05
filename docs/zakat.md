@@ -160,18 +160,28 @@ instead of guessing:
   that is sold and kept as cash its own hawl. Every gain joins its principal
   instead. Joining is the cautious choice, because zakat falls due sooner
   rather than later (team decision, 2026-12-05).
-- **Rulings the engine does not apply yet.** Until the team rules on them,
-  these lines are marked unsupported and left out of the total:
-  Maliki trade goods (Sure cannot tell a mudir from a muhtakir);
-  Shafi'i trade goods (the nisab is checked at year end only); Shafi'i
-  silver (it does not combine with gold or cash, so it needs a hawl of its
-  own); and a Maliki principal below the nisab that profit completes, which
-  starts from the completion date and is flagged, because Sure cannot date
-  a principal built up from several small lots.
+- **Rulings adopted for mufti review.** Nothing is left unsupported (team
+  rule). Where the policy files were silent, the team adopted the madhhab's
+  prevailing view from the research, or, where the research says nothing,
+  the cautious option under which zakat is not missed. Each is in the
+  policy file as `status: adopted` with the note "needs mufti review", and
+  the page labels it so:
+  - Maliki trade goods are a mudir's: valued and counted every year
+    (cautious; Sure cannot tell a mudir from a muhtakir).
+  - Maliki profit that completes holdings below the nisab dates the hawl
+    from the earliest day they were held (cautious).
+  - Maliki money moved in from a personal-use account (a car or home sold)
+    starts its own hawl, as the price of sold qinya does (Dasuqi 1/462).
+  - Shafi'i trade goods need the nisab at year end only, so a mid-year dip
+    does not break the hawl while they are held (Rawda 2/267).
+  - Shafi'i silver keeps its own hawl against its own 595 g nisab
+    (Rawda 2/257); silver bought during that hawl joins it (cautious).
+  - Shafi'i trade goods are valued in the account's currency, standing for
+    the currency they were bought with (Tuhfa, matrix G4).
+  - Shafi'i, Hanbali and Maliki: money moved in from another account that
+    does not count (a pension, say) joins the open lots (cautious).
 - **Lots and value changes.** Exchange-rate, metal-price and market moves
-  are shared by all open lots in proportion to their value. A transfer back
-  from an account that does not count (a pension, a home) counts the same
-  way, as growth, not as new money.
+  are shared by all open lots in proportion to their value.
 
 ## Consulted scholars
 

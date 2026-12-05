@@ -94,4 +94,13 @@ class Zakat::Madhhab::PolicyTest < ActiveSupport::TestCase
     assert_equal "documented", policy.decision("hawl.after_break").label("shafii")
     assert_equal "unsupported: no ruling in the policy file", policy.decision("hawl.no_such_rule").label("shafii")
   end
+  test "a ruling adopted for mufti review says so, and a cautious one is named as such" do
+    maliki = Zakat::Madhhab::Policy.for(:maliki)
+    shafii = Zakat::Madhhab::Policy.for(:shafii)
+
+    assert_equal "adopted by the team as the cautious option, under which zakat is not missed; needs mufti review",
+                 maliki.decision("assets.trade_goods_trader_type").label("maliki")
+    assert_equal "adopted by the team as the prevailing Shafi'i view; needs mufti review",
+                 shafii.decision("hawl.trade_goods_with_cash_dip").label("shafii")
+  end
 end

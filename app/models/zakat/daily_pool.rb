@@ -38,18 +38,6 @@ class Zakat::DailyPool
 
   METAL_CATEGORIES = %w[gold silver].freeze
 
-  # Rulings the policy states but the engine cannot apply with Sure's data.
-  # The line is marked unsupported (not counted) until the team decides.
-  #   maliki trade_goods: a mudir values stock yearly, a muhtakir pays once on
-  #     sale; Sure cannot tell which the user is.
-  #   shafii trade_goods: the nisab is checked at year end only, unlike cash.
-  #   shafii silver: silver is not combined with gold or cash, so it would
-  #     need its own hawl.
-  OPEN_RULINGS = {
-    "maliki" => { "trade_goods" => "detail.trade_goods.mudir" },
-    "shafii" => { "trade_goods" => "hawl.trade_goods_nisab_check", "silver" => "combine.gold_silver" }
-  }.freeze
-
   NISAB_MODES = {
     %w[by_value by_value] => :by_value,
     %w[by_parts by_parts] => :by_parts,
@@ -79,6 +67,15 @@ class Zakat::DailyPool
         balances_on(date).each { |account_id, row| latest[account_id] = row }
         build_day(date, latest)
       end
+    end
+  end
+
+  # :by_value, :by_parts or :gold_only (see Zakat::NisabTest).
+  def nisab_mode
+    @nisab_mode ||= begin
+      trade = policy.decision("combine.trade_goods_with_cash").value
+      pair = [ policy.decision("combine.gold_silver").value, policy.decision("combine.cash_with_metals").value ]
+      TRADE_GOODS_WITH_CASH.include?(trade) ? NISAB_MODES[pair] : nil
     end
   end
 
@@ -130,7 +127,8 @@ class Zakat::DailyPool
         assets_value: assets, debt_deduction: deduction, zakatable_value: assets - deduction,
         nisab_value: test && policy.nisab_grams(profile) * test.gram_prices.fetch(test.paper_metal),
         money_value: assets - metal_values.values.sum - deduction,
-        gold_grams: grams["gold"], silver_grams: grams["silver"], nisab_test: test,
+        gold_grams: grams["gold"], silver_grams: grams["silver"], silver_value: metal_values["silver"],
+        trade_goods_value: sum(lines.select { |l| l.counted? && l.category == "trade_goods" }), nisab_test: test,
         lines: lines, flags: flags.to_a, new_money: new_money, spending: spending
       )
     end
@@ -148,11 +146,9 @@ class Zakat::DailyPool
       return debt_line(account, setting, row, date, base) if category == "debt"
       return Zakat::PoolLine.build(**base, status: :excluded) if category == "excluded"
 
-      open_ruling = OPEN_RULINGS.dig(profile.madhhab, category)
-      return Zakat::PoolLine.build(**base, status: :unsupported, decision: Zakat::Decision.unsupported(open_ruling)) if open_ruling
-
       decision = CATEGORY_RULES[category] && policy.decision(CATEGORY_RULES[category])
       measure = decision ? MEASURES[decision.value] : :full
+      decision, measure = trader_rule(decision, measure) if category == "trade_goods"
       return Zakat::PoolLine.build(**base, status: :unsupported, decision: decision) if measure.nil?
       return excluded_line(account, setting, row, date, base, decision) if measure == :none
 
@@ -163,6 +159,15 @@ class Zakat::DailyPool
       amount = native * setting.share_fraction * rate
       offset = offset_categories.include?(category) ? offset_amount(account, row, date, setting, rate, measure) : nil
       Zakat::PoolLine.build(**base, status: :counted, amount: amount, offset_amount: offset, decision: decision)
+    end
+
+    # Maliki trade goods follow the trader type the policy adopts: a mudir's
+    # stock is valued and counted every year. Other madhhabs give no type.
+    def trader_rule(decision, measure)
+      trader = policy.decision("assets.trade_goods_trader_type")
+      return [ decision, measure ] unless trader.supported?
+
+      [ trader, trader.value == "mudir" ? measure : nil ]
     end
 
     def side_of(category)
@@ -262,14 +267,6 @@ class Zakat::DailyPool
       )
     end
 
-    def nisab_mode
-      @nisab_mode ||= begin
-        trade = policy.decision("combine.trade_goods_with_cash").value
-        pair = [ policy.decision("combine.gold_silver").value, policy.decision("combine.cash_with_metals").value ]
-        TRADE_GOODS_WITH_CASH.include?(trade) ? NISAB_MODES[pair] : nil
-      end
-    end
-
     def nisab_grams(metal)
       BigDecimal(policy.decision("nisab.#{metal}_grams").value.to_s)
     end
@@ -305,8 +302,45 @@ class Zakat::DailyPool
         end
       end
 
+      sales = personal_use_sales_on(date, lines, flags)
+      new_money += sales
+      transfers -= sales
+
       spending -= transfers if transfers.negative?
       [ new_money, spending ]
+    end
+
+    # Money moved in from a personal-use account (a car or home sold), where
+    # the madhhab gives that price its own hawl
+    # (lots.transfer_in_from_personal_use). Elsewhere a transfer from an
+    # account that does not count is growth of the open lots
+    # (lots.transfer_in_from_uncounted).
+    def personal_use_sales_on(date, lines, flags)
+      counted = lines.select(&:counted?).to_h { |line| [ line.account_id, line ] }
+      Array(transfers_in[date]).sum(BigDecimal("0")) do |account_id, flow_currency, amount, source_id|
+        next 0 unless counted[account_id] && settings[source_id]&.category == "personal_use"
+
+        rate = @rates.rate(flow_currency, date)
+        flags << :held if rate.nil?
+        rate ? amount * settings[account_id].share_fraction * rate : 0
+      end
+    end
+
+    # { date => [[account_id, currency, amount in, source account_id]] }
+    def transfers_in
+      @transfers_in ||= begin
+        if policy.decision("lots.transfer_in_from_personal_use").value == "new_lot_from_receipt"
+          Entry.joins("INNER JOIN transactions ON transactions.id = entries.entryable_id AND entries.entryable_type = 'Transaction'")
+               .joins("INNER JOIN transfers ON transfers.inflow_transaction_id = transactions.id")
+               .joins("INNER JOIN entries source ON source.entryable_id = transfers.outflow_transaction_id AND source.entryable_type = 'Transaction'")
+               .where(account_id: accounts.map(&:id), date: from..to, excluded: false)
+               .pluck("entries.date", "entries.account_id", "entries.currency", "entries.amount", "source.account_id")
+               .group_by(&:first)
+               .transform_values { |rows| rows.map { |_, account_id, cur, amount, source| [ account_id, cur, -amount.to_d, source ] } }
+        else
+          {}
+        end
+      end
     end
 
     # { [account_id, date] => [{ currency:, new_money:, spending:, transfers: }] }

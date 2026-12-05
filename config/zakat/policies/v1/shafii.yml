@@ -44,6 +44,16 @@ combine:
     rule: by_value_in_purchase_currency
     citation: { book: "Tuhfat al-Muhtaj (valuation currency); Rawdat al-Talibin", ref: "matrix G4; 2/267" }
     status: adopted
+  valuation_currency:
+    rule: account_currency      # the currency the goods were bought with; Sure records the account's
+    citation: { book: "Tuhfat al-Muhtaj (purchase currency; unknown: the dominant local currency)", ref: "matrix G4" }
+    status: adopted
+    note: "needs mufti review"
+  silver_hawl:
+    rule: separate_silver_hawl  # silver is not combined with gold or cash, so it keeps its own hawl and 595 g nisab
+    citation: { book: "Rawdat al-Talibin", ref: "2/257" }
+    status: adopted
+    note: "needs mufti review; silver bought during its hawl joins it (cautious: due sooner)"
 
 hawl:
   nisab_persistence:
@@ -86,6 +96,11 @@ hawl:
     rule: year_end_only
     citation: { book: "Rawdat al-Talibin", ref: "2/267" }
     status: documented
+  trade_goods_with_cash_dip:
+    rule: hawl_continues_while_trade_goods_held   # trade goods need the nisab at year end only
+    citation: { book: "Rawdat al-Talibin (asahh, mansus), applied to a pool that mixes cash and trade goods", ref: "2/267" }
+    status: adopted
+    note: "needs mufti review"
 
 debts:
   owed_by_payer:
@@ -102,6 +117,12 @@ debts:
     status: documented
 
 lots:
+  transfer_in_from_uncounted:
+    rule: growth_of_open_lots   # a transfer from a pension, home or other uncounted account joins the open lots
+    citation: { book: "Team: cautious option (joining makes zakat due sooner); no Shafi'i text found", ref: "-" }
+    status: adopted
+    basis: cautious
+    note: "needs mufti review"
   value_changes:
     rule: proportional_to_lot_value   # FX, gold/silver price and market moves: growth follows the money it grew on
     citation: { book: "Team decision 2026-12-05", ref: "-" }

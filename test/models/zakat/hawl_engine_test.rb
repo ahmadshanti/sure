@@ -254,6 +254,44 @@ class Zakat::HawlEngineTest < ActiveSupport::TestCase
                  profile.hawls.order(:started_on).pluck(:lot_key, :started_on, :state)
   end
 
+  test "Shafi'i: while trade goods are held, a mid-year dip does not break the hawl" do
+    profile = zakat_profile(:shafii)
+    cash_account({ @start - 1 => 0, @start..@to => 20_000, (@start + 100)..(@start + 130) => 2_000 })
+    stock = zakat_account(OtherAsset)
+    zakat_balances(stock, { (@start - 1)..@to => 1_000 })
+    zakat_setting(stock, "trade_goods")
+
+    run_engine(profile)
+
+    assert_equal [ [ @start, "due" ] ], profile.hawls.where(started_on: @start).pluck(:started_on, :state)
+  end
+
+  test "Shafi'i: silver keeps its own hawl against its own nisab" do
+    profile = zakat_profile(:shafii)
+    zakat_metal_price(1, (@start - 1)..@to, metal: "silver")
+    cash_account({ @start - 1 => 0, @start..@to => 1_000 })
+    silver = zakat_account(OtherAsset)
+    zakat_balances(silver, { @start - 1 => 0, @start..@to => 600 }) # 600 g at 1 a gram
+    zakat_setting(silver, "silver")
+
+    result = run_engine(profile)
+
+    assert_equal [ [ "silver:#{@start.iso8601}", @start, "due" ] ],
+                 profile.hawls.where(state: "due").pluck(:lot_key, :started_on, :state)
+    assert_equal BigDecimal("600"), result.plans.find { |plan| plan.state == "due" }.amount_on_due
+  end
+
+  test "Maliki: profit that completes a principal below the nisab dates the hawl from the principal" do
+    profile = zakat_profile(:maliki)
+    cash_account({ @start - 1 => 0, @start..@to => 5_000, (@start + 100)..@to => 10_000 })
+
+    result = run_engine(profile)
+
+    first = profile.hawls.order(:started_on).first
+    assert_equal [ @start, "due", hijri_anniversary(@start) ], [ first.started_on, first.state, first.due_on ]
+    assert_empty result.unsupported
+  end
+
   private
     def cash_account(balances, category: "cash")
       account = zakat_account(Depository)

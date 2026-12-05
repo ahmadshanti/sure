@@ -96,6 +96,17 @@ debts:
     status: documented
 
 lots:
+  transfer_in_from_personal_use:
+    rule: new_lot_from_receipt  # the price of sold qinya starts its own hawl
+    citation: { book: "al-Sharh al-Kabir (personal-use sale price: separate hawl from receipt); a Sure transfer from a personal-use account read as that price", ref: "1/462" }
+    status: adopted
+    note: "needs mufti review"
+  transfer_in_from_uncounted:
+    rule: growth_of_open_lots   # pension withdrawals and the like join the open lots
+    citation: { book: "Team: cautious option (joining makes zakat due sooner); no text found for these sources", ref: "-" }
+    status: adopted
+    basis: cautious
+    note: "needs mufti review"
   value_changes:
     rule: proportional_to_lot_value   # FX, gold/silver price and market moves: growth follows the money it grew on
     citation: { book: "Team decision 2026-12-05", ref: "-" }
@@ -143,6 +154,12 @@ assets:
     rule: market_value_on_due_date
     citation: { book: "Mawahib al-Jalil (Mudawwana); Hashiyat al-Dasuqi", ref: "2/320; 1/474" }
     status: documented
+  trade_goods_trader_type:
+    rule: mudir                 # valued and counted every year
+    citation: { book: "Team: cautious option. Mudir values yearly, muhtakir pays once on sale (al-Sharh al-Kabir with Dasuqi); Sure cannot tell them apart", ref: "1/471-475" }
+    status: adopted
+    basis: cautious
+    note: "needs mufti review"
 
 payment:
   timing:
@@ -318,6 +335,12 @@ detail:
       rule: join_principal_hawl_even_if_principal_below_nisab
       citation: { book: "al-Sharh al-Kabir; al-Dhakhira", ref: "1/460; 3/32" }
       status: documented
+    ribh_principal_date:
+      rule: earliest_holding_date   # a principal built from several small lots takes its oldest date
+      citation: { book: "Team: cautious option (zakat falls due sooner). Ribh joins its principal's hawl (al-Sharh al-Kabir with Dasuqi), but no text dates a principal made of several lots", ref: "1/460" }
+      status: adopted
+      basis: cautious
+      note: "needs mufti review"
     ghalla_of_owned_property:
       rule: separate_hawl_from_receipt
       citation: { book: "al-Sharh al-Kabir; Mawahib al-Jalil", ref: "1/460, 1/464; 2/306" }

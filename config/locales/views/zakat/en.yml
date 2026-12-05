@@ -23,6 +23,8 @@ en:
       applied: documented
       not_applicable: not applicable
       adopted: adopted by the team as the prevailing %{madhhab} view
+      adopted_cautious: adopted by the team as the cautious option, under which zakat is not missed
+      needs_mufti_review: "%{label}; needs mufti review"
       unsupported: "unsupported: no ruling in the policy file"
     hijri_date: "%{day} %{month} %{year} AH (approx.)"
     nisab_standards:

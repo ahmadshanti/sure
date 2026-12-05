@@ -25,7 +25,10 @@ class Zakat::HawlEngine
     hawl.momentary_dip_tolerance hawl.after_break hawl.sub_nisab_new_money hawl.profit_below_nisab_principal
     hawl.realised_profit_held detail.hawl.dip_restored_by_ribh detail.hawl.dip_restored_by_new_inflow
     detail.hawl.ribh_completes_after_due_date detail.acquired_wealth.sub_nisab_lots
-    lots.value_changes lots.investment_gains debts.lot_order
+    detail.acquired_wealth.ribh_principal_date hawl.trade_goods_nisab_check hawl.trade_goods_with_cash_dip
+    combine.silver_hawl combine.valuation_currency assets.trade_goods_trader_type
+    lots.value_changes lots.investment_gains lots.transfer_in_from_personal_use lots.transfer_in_from_uncounted
+    debts.lot_order
   ].freeze
 
   attr_reader :profile, :pool
@@ -39,13 +42,14 @@ class Zakat::HawlEngine
     walker = build_walker
     return result(plans: [], unsupported: unsupported_keys, held_on: nil) if walker.nil?
 
-    walker.walk
-    persist(walker.plans)
+    walkers = [ walker, silver_walker ].compact.each(&:walk)
+    plans = walkers.flat_map(&:plans)
+    persist(plans)
     # A hawl that began before the first recorded day matters only while it
     # can still owe: running or due.
-    needs_input = walker.plans.any? { |plan| plan.unknown && plan.state != "broken" } ? [ :nisab_start_date ] : []
-    result(plans: walker.plans, needs_input: needs_input, held_on: walker.held_on,
-           unsupported: walker.unsupported)
+    needs_input = plans.any? { |plan| plan.unknown && plan.state != "broken" } ? [ :nisab_start_date ] : []
+    result(plans: plans, needs_input: needs_input, held_on: walkers.filter_map(&:held_on).min,
+           unsupported: walkers.flat_map(&:unsupported))
   end
 
   private
@@ -58,8 +62,26 @@ class Zakat::HawlEngine
 
       case strategy
       when :ends_only then Zakat::HawlEngine::EndsOnlyWalk.new(pool.days)
-      when :lots then Zakat::HawlEngine::LotWalk.new(pool.days, dip_rule: dip_rule)
+      when :lots then lot_walker(separate_silver? ? pool.days.map(&:without_silver) : pool.days)
       end
+    end
+
+    # Shafi'i: silver is not combined with gold or cash, so it has its own
+    # hawl against its own nisab (combine.silver_hawl).
+    def silver_walker
+      lot_walker(pool.days.map(&:silver_only), key_prefix: "silver:") if strategy == :lots && separate_silver?
+    end
+
+    def separate_silver?
+      pool.nisab_mode == :gold_only && value("combine.silver_hawl") == "separate_silver_hawl"
+    end
+
+    def lot_walker(days, key_prefix: "")
+      Zakat::HawlEngine::LotWalk.new(
+        days, dip_rule: dip_rule, key_prefix: key_prefix,
+        trade_goods_year_end: value("hawl.trade_goods_with_cash_dip") == "hawl_continues_while_trade_goods_held",
+        ribh_principal_date: value("detail.acquired_wealth.ribh_principal_date") == "earliest_holding_date"
+      )
     end
 
     def strategy

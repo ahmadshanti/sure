@@ -25,22 +25,40 @@
 #
 # Debts are set against the newest lots first (debts.lot_order) when the
 # due lot's base is worked out.
+#
+# Options from the policy:
+#   key_prefix: "silver:" for silver's own hawl (Shafi'i combine.silver_hawl).
+#   trade_goods_year_end: while trade goods are held, a mid-year dip does
+#     not break the hawl; the nisab is tested on the due date
+#     (Shafi'i hawl.trade_goods_with_cash_dip).
+#   ribh_principal_date: when profit, not new money, completes holdings
+#     that were below the nisab, the hawl runs from the earliest date they
+#     were held; if that anniversary has passed, zakat is due that day
+#     (Maliki detail.acquired_wealth.ribh and ribh_principal_date).
 class Zakat::HawlEngine::LotWalk
   Lot = Struct.new(:key, :amount, :plan)
 
   EPSILON = BigDecimal("0.0001")
 
-  attr_reader :plans, :held_on, :unsupported
+  attr_reader :plans, :held_on
 
-  def initialize(days, dip_rule:)
+  def initialize(days, dip_rule:, key_prefix: "", trade_goods_year_end: false, ribh_principal_date: false)
     @days = days
     @dip_rule = dip_rule
+    @key_prefix = key_prefix
+    @trade_goods_year_end = trade_goods_year_end
+    @ribh_principal_date = ribh_principal_date
     @plans = []
     @held_on = nil
-    @unsupported = []
     @lots = []
     @dipped_since = nil
+    @holding_since = nil
     @prev_assets = BigDecimal("0")
+  end
+
+  # Every ruling this walk needs is in the policy files.
+  def unsupported
+    []
   end
 
   def walk
@@ -66,6 +84,7 @@ class Zakat::HawlEngine::LotWalk
       carried_new = carried_spent = BigDecimal("0")
 
       move_lots(day, new_money, spending)
+      track_holding(day)
       started_today = test_nisab(day, meets, new_money, first_recorded)
       add_new_money_lot(day, new_money) unless started_today || @lots.empty?
       align_to(day.assets_value)
@@ -110,12 +129,12 @@ class Zakat::HawlEngine::LotWalk
       if @lots.empty?
         return false unless meets
 
-        flag_maliki_ribh_start(day, new_money)
-        start_all(day, unknown: day.date == first_recorded)
+        since = ribh_completed?(day, new_money) ? @holding_since : day.date
+        start_all(day, unknown: since == first_recorded, since: since)
       elsif @dipped_since
         resolve_dip(day, meets, new_money)
       elsif !meets
-        dip(day)
+        dip(day) unless trade_goods_carry?(day)
         false
       else
         complete_due(day)
@@ -172,16 +191,18 @@ class Zakat::HawlEngine::LotWalk
       end
     end
 
-    def start_all(day, unknown:)
-      key = day.date.iso8601
-      @lots = [ Lot.new(key, day.assets_value, start_plan(key, day.date, unknown: unknown)) ]
+    def start_all(day, unknown:, since: day.date)
+      key = lot_key(since)
+      @lots = [ Lot.new(key, day.assets_value, start_plan(key, since, unknown: unknown)) ]
+      @holding_since = nil
+      complete_due(day, move_due_to_today: true) if since < day.date
       true
     end
 
     def add_new_money_lot(day, new_money)
       return unless new_money.positive?
 
-      key = day.date.iso8601
+      key = lot_key(day.date)
       @lots << Lot.new(key, new_money, start_plan(key, day.date, unknown: false))
     end
 
@@ -194,13 +215,23 @@ class Zakat::HawlEngine::LotWalk
       spread(assets - @lots.sum(&:amount)) if @lots.any?
     end
 
-    # Maliki: profit that completes a below-nisab principal joins the
-    # principal's hawl (detail.acquired_wealth.ribh), but Sure cannot date a
-    # principal that grew from several below-nisab lots. The hawl starts on
-    # the completion date and the ruling is reported as unsupported.
-    def flag_maliki_ribh_start(day, new_money)
-      return unless @dip_rule == :ribh_restores && day.meets_nisab_without?(new_money) && @prev_assets.positive?
+    def lot_key(date)
+      "#{@key_prefix}#{date.iso8601}"
+    end
 
-      @unsupported |= [ "detail.acquired_wealth.ribh" ]
+    # The first day of the current stretch of holdings below the nisab.
+    def track_holding(day)
+      return unless @lots.empty?
+
+      @holding_since = day.assets_value.positive? ? (@holding_since || day.date) : nil
+    end
+
+    def ribh_completed?(day, new_money)
+      @ribh_principal_date && @holding_since && @prev_assets.positive? && day.meets_nisab_without?(new_money)
+    end
+
+    # A dip while trade goods are held waits for the due date (Shafi'i).
+    def trade_goods_carry?(day)
+      @trade_goods_year_end && day.trade_goods_value.positive? && @lots.none? { |lot| lot.plan.due_by?(day.date) }
     end
 end
