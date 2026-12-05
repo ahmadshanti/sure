@@ -42,18 +42,14 @@ class Zakat::Dashboard
     end
   end
 
+  # Questions not about one account (the nisab start date). Account answers
+  # are collected on the review page (#review).
   def questions
-    result.blockers.select { |blocker| blocker.kind == :needs_input }
+    result.blockers.select { |blocker| blocker.kind == :needs_input && blocker.account_id.nil? }
   end
 
-  # The accounts the questions are about, by id.
-  def question_accounts
-    @question_accounts ||= Account.where(id: question_account_ids).index_by(&:id)
-  end
-
-  # Of those, the ones whose category the user may set (Account.writable_by).
-  def writable_account_ids
-    @writable_account_ids ||= user.family.accounts.writable_by(user).where(id: question_account_ids).pluck(:id).to_set
+  def review
+    @review ||= Zakat::Review.new(result: result, user: user)
   end
 
   def price_holds
@@ -91,10 +87,6 @@ class Zakat::Dashboard
 
     def next_running_hawl
       hawls.select { |row| row.running? && row.due_on > result.as_of }.min_by(&:due_on)
-    end
-
-    def question_account_ids
-      questions.filter_map(&:account_id).uniq
     end
 
     def display_state(hawl)

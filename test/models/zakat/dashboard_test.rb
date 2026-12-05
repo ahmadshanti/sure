@@ -41,11 +41,15 @@ class Zakat::DashboardTest < ActiveSupport::TestCase
     assert_equal "running", states[current.id]
   end
 
-  test "the open questions are the needs-input blockers" do
-    question = Zakat::Assessment::Blocker.new(kind: :needs_input, account_id: SecureRandom.uuid, rule: "category", date: @as_of)
+  test "the open questions are needs-input blockers not about an account; account answers go to the review" do
+    account_question = Zakat::Assessment::Blocker.new(kind: :needs_input, account_id: SecureRandom.uuid, rule: "category", date: @as_of)
+    nisab_question = Zakat::Assessment::Blocker.new(kind: :needs_input, account_id: nil, rule: "nisab_start_date", date: nil)
     hold = Zakat::Assessment::Blocker.new(kind: :price_hold, account_id: nil, rule: "as_of", date: @as_of)
 
-    assert_equal [ question ], dashboard(blockers: [ question, hold ]).questions
+    board = dashboard(blockers: [ account_question, nisab_question, hold ])
+
+    assert_equal [ nisab_question ], board.questions
+    assert_instance_of Zakat::Review, board.review
   end
 
   test "monthly breakdowns: the running hawl, then the last finalized one, from the assessed days" do
