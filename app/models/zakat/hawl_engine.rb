@@ -7,11 +7,14 @@
 # Any other combination, or a lot rule the policy does not give, makes the
 # result unsupported and writes nothing.
 #
-# profile.nisab_reached_on is the user's own start for the current chain of
-# hawls (their answer when history starts above the nisab, or the date set by
-# a madhhab change). Days before it are not walked, and a hawl that is already
-# running on the first walked day starts on its latest hijri anniversary, so
-# the user is not asked again.
+# The start is never asked; it comes from the user's accounts. The anchor is
+# profile.nisab_reached_on when a madhhab change set it, otherwise the first
+# day Sure holds a balance for any of the user's accounts (the pool only
+# covers Zakat::LOOKBACK_DAYS, so its own first day would move every day).
+# Days before the anchor are not walked, and a hawl already running on the
+# first walked day starts on the anchor's latest hijri anniversary.
+# assumed_start in the result is that start when it came from the history
+# alone, so the page can say so.
 #
 # Running it twice gives the same rows: rows are matched on (lot_key,
 # started_on), updated in place, and unfinalized rows the walk no longer
@@ -21,7 +24,11 @@
 # overlaps one: that period's obligation is fixed, and later changes reach it
 # only as ledger corrections.
 class Zakat::HawlEngine
-  Result = Data.define(:plans, :needs_input, :unsupported, :held_on, :decisions)
+  Result = Data.define(:plans, :unsupported, :held_on, :decisions, :assumed_start) do
+    def initialize(assumed_start: nil, **rest)
+      super
+    end
+  end
 
   WHOLE_YEAR = %w[whole_year whole_year_tolerant].freeze
   SEPARATE_LOTS = %w[separate_lot separate_lot_joined_for_nisab].freeze
@@ -41,9 +48,10 @@ class Zakat::HawlEngine
 
   attr_reader :profile, :pool, :anchor
 
-  # anchor: the stated start to walk from; by default the profile's
-  # nisab_reached_on. Recomputing one hawl passes the start of its chain.
-  def initialize(profile:, pool:, anchor: profile&.nisab_reached_on)
+  # anchor: the start to walk from; by default the profile's nisab_reached_on,
+  # else the first day of the user's balance history. Recomputing one hawl
+  # passes the start of its chain.
+  def initialize(profile:, pool:, anchor: profile&.nisab_reached_on || pool&.history_starts_on)
     @profile = profile
     @pool = pool
     @anchor = anchor
@@ -92,15 +100,20 @@ class Zakat::HawlEngine
 
     def summarize(walkers)
       plans = walkers.flat_map(&:plans)
-      # A hawl that began before the first recorded day matters only while it
-      # can still owe: running or due.
-      needs_input = plans.any? { |plan| plan.unknown && plan.state != "broken" } ? [ :nisab_start_date ] : []
-      result(plans: plans, needs_input: needs_input, held_on: walkers.filter_map(&:held_on).min,
-             unsupported: walkers.flat_map(&:unsupported))
+      Result.new(plans: plans, held_on: walkers.filter_map(&:held_on).min, unsupported: walkers.flat_map(&:unsupported),
+                 decisions: decisions, assumed_start: assumed_start(plans))
     end
 
     def policy
       pool.policy
+    end
+
+    # The start taken from the first day of the balance history, when a
+    # hawl runs from it: the user's wealth was already at the nisab then.
+    def assumed_start(plans)
+      return nil if profile&.nisab_reached_on || known_start.nil?
+
+      known_start if plans.any? { |plan| plan.started_on == known_start }
     end
 
     def build_walker
@@ -196,8 +209,8 @@ class Zakat::HawlEngine
       DECISION_KEYS.map { |key| policy.decision(key) }.select(&:supported?)
     end
 
-    def result(plans:, held_on:, unsupported: [], needs_input: [])
-      Result.new(plans: plans, needs_input: needs_input, unsupported: unsupported, held_on: held_on, decisions: decisions)
+    def result(plans:, held_on:, unsupported: [])
+      Result.new(plans: plans, unsupported: unsupported, held_on: held_on, decisions: decisions)
     end
 
     def persist(plans)
@@ -206,7 +219,7 @@ class Zakat::HawlEngine
         finalized, open = existing.partition(&:finalized?)
         open.select! { |hawl| managed?(hawl) }
 
-        kept = plans.reject(&:unknown).filter_map do |plan|
+        kept = plans.filter_map do |plan|
           next if finalized.any? { |hawl| overlaps?(hawl, plan) }
 
           row = open.find { |hawl| hawl.lot_key == plan.lot_key && hawl.started_on == plan.started_on } ||

@@ -11,68 +11,38 @@ class Zakat::AnswerAccountsTest < ActiveSupport::TestCase
 
   test "confirms every row in one call" do
     result = answer(
-      { account_id: @depository.id, category: "cash", share_percent: "40" },
-      { account_id: @credit_card.id, share_percent: "50" }
+      { account_id: @depository.id, category: "cash" },
+      { account_id: @credit_card.id }
     )
 
     assert_equal :saved, result.status
     depository = setting_for(@depository)
-    assert_equal [ "cash", BigDecimal("40"), "user" ], [ depository.category, depository.share_percent, depository.source ]
+    assert_equal [ "cash", "user" ], [ depository.category, depository.source ]
     assert depository.confirmed?
     credit_card = setting_for(@credit_card)
-    assert_equal [ "debt", BigDecimal("50") ], [ credit_card.category, credit_card.share_percent ]
+    assert_equal "debt", credit_card.category
     assert credit_card.confirmed?
   end
 
-  test "shares over 100% save nothing" do
-    zakat_setting(@credit_card, "debt", user: users(:family_admin), share: 60)
+  test "a share sent with the answer is ignored: it comes from who holds the account" do
+    answer({ account_id: @depository.id, category: "cash" })
 
-    result = answer(
-      { account_id: @depository.id, category: "cash", share_percent: "40" },
-      { account_id: @credit_card.id, share_percent: "50" }
-    )
-
-    assert_equal :invalid, result.status
-    assert result.errors[@credit_card.id].present?
-    assert_nil setting_for(@depository)
-    assert_nil setting_for(@credit_card)
+    assert_equal BigDecimal("50"), setting_for(@depository).share_percent
   end
 
   test "a category on the wrong side of the balance sheet is invalid" do
-    result = answer({ account_id: @depository.id, category: "debt", share_percent: "40" })
+    result = answer({ account_id: @depository.id, category: "debt" })
 
     assert_equal :invalid, result.status
     assert result.errors[@depository.id].present?
     assert_nil setting_for(@depository)
-  end
-
-  test "a blank share skips the row and saves the others" do
-    result = answer(
-      { account_id: @depository.id, category: "cash", share_percent: "40" },
-      { account_id: @credit_card.id, share_percent: "" }
-    )
-
-    assert_equal :saved, result.status
-    assert setting_for(@depository).confirmed?
-    assert_nil setting_for(@credit_card)
-  end
-
-  test "a changed category with a blank share is an error, not silently dropped" do
-    result = answer(
-      { account_id: @depository.id, category: "excluded", share_percent: "" },
-      { account_id: @credit_card.id, share_percent: "50" }
-    )
-
-    assert_equal :invalid, result.status
-    assert result.errors[@depository.id].present?
-    assert_nil setting_for(@credit_card)
   end
 
   test "an account outside the user's finances saves nothing" do
     foreign = zakat_account(Depository)
 
     result = answer(
-      { account_id: @depository.id, category: "cash", share_percent: "40" },
+      { account_id: @depository.id, category: "cash" },
       { account_id: foreign.id, category: "excluded" }
     )
 
@@ -84,9 +54,9 @@ class Zakat::AnswerAccountsTest < ActiveSupport::TestCase
   test "a view-only user answers the category for their own zakat only" do
     pension = accounts(:investment)
     AccountShare.create!(account: pension, user: @member, permission: "read_only", include_in_finances: true)
-    owner_setting = zakat_setting(pension, "investment_trading", user: users(:family_admin), share: 50)
+    owner_setting = zakat_setting(pension, "investment_trading", user: users(:family_admin))
 
-    result = answer({ account_id: pension.id, category: "investment_holding", share_percent: "50" })
+    result = answer({ account_id: pension.id, category: "investment_holding" })
 
     assert_equal :saved, result.status
     assert_equal "investment_holding", setting_for(pension).category
@@ -95,10 +65,10 @@ class Zakat::AnswerAccountsTest < ActiveSupport::TestCase
   end
 
   test "an unchanged confirmed row is left alone" do
-    saved = zakat_setting(@depository, "cash", user: @member, share: 40)
+    saved = zakat_setting(@depository, "cash", user: @member)
     saved.update_columns(confirmed_at: 2.days.ago, updated_at: 2.days.ago)
 
-    result = answer({ account_id: @depository.id, category: "cash", share_percent: "40" })
+    result = answer({ account_id: @depository.id, category: "cash" })
 
     assert_equal :saved, result.status
     saved.reload
@@ -107,23 +77,23 @@ class Zakat::AnswerAccountsTest < ActiveSupport::TestCase
   end
 
   test "a changed confirmed row is confirmed again" do
-    saved = zakat_setting(@depository, "cash", user: @member, share: 40)
+    saved = zakat_setting(@depository, "cash", user: @member)
     saved.update_columns(confirmed_at: 2.days.ago, source: "default")
 
-    answer({ account_id: @depository.id, category: "excluded", share_percent: "40" })
+    answer({ account_id: @depository.id, category: "excluded" })
 
     saved.reload
     assert_equal [ "excluded", "user" ], [ saved.category, saved.source ]
     assert_in_delta Time.current, saved.confirmed_at, 5
   end
 
-  test "a share-only answer on an intent-dependent proposal stays unconfirmed" do
+  test "a row with no category leaves an intent-dependent proposal unconfirmed" do
     pension = accounts(:investment)
     AccountShare.create!(account: pension, user: @member, permission: "read_only", include_in_finances: true)
 
-    answer({ account_id: pension.id, share_percent: "30" })
+    answer({ account_id: pension.id })
 
-    assert setting_for(pension).needs_input?
+    assert Zakat::AccountSetting.for(pension, @member).needs_input?
   end
 
   private

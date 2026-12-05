@@ -1,6 +1,9 @@
-<%# locals: (rows:) %>
+<%# locals: (rows:, assumed_start: nil) %>
 <%= render DS::Card.new(class: "gap-3", id: "timeline") do %>
   <h2 class="text-lg font-medium text-primary"><%= t("zakat.timeline.title") %></h2>
+  <% if assumed_start %>
+    <p class="text-xs text-secondary" data-zakat-assumed-start><%= t("zakat.timeline.assumed_start", date: l(assumed_start, format: :long)) %></p>
+  <% end %>
   <% if rows.empty? %>
     <p class="text-sm text-secondary"><%= t("zakat.timeline.empty") %></p>
   <% else %>

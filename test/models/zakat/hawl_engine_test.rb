@@ -22,7 +22,6 @@ class Zakat::HawlEngineTest < ActiveSupport::TestCase
     assert_equal @start, due.first.started_on
     assert_equal hijri_anniversary(@start), due.first.due_on
     assert_equal [ hijri_anniversary(@start) ], profile.hawls.where(state: "running").pluck(:started_on)
-    assert_empty result.needs_input
     assert cash
   end
 
@@ -56,17 +55,41 @@ class Zakat::HawlEngineTest < ActiveSupport::TestCase
     assert_equal @start + 131, profile.hawls.where.not(id: broken.id).pick(:started_on)
   end
 
-  test "history that starts above the nisab asks the user instead of assuming a start" do
+  test "history that starts above the nisab starts the hawl on its first day; zakat waits a full lunar year" do
+    %w[hanafi shafii].each do |madhhab|
+      profile = zakat_profile(madhhab)
+      cash = cash_account({ @start..@to => 20_000 })
+
+      result = run_engine(profile, from: @start)
+
+      first = profile.hawls.order(:started_on).first
+      assert_equal [ @start, "due", hijri_anniversary(@start) ], [ first.started_on, first.state, first.due_on ], madhhab
+      assert_equal @start, result.assumed_start, madhhab
+      profile.destroy!
+      cash.destroy!
+    end
+  end
+
+  test "the assumed start does not move when the pool starts after the history does" do
     profile = zakat_profile(:hanafi)
     cash_account({ @start..@to => 20_000 })
 
-    result = run_engine(profile, from: @start)
+    run_engine(profile, from: @start)
+    first_run = profile.hawls.order(:started_on).pluck(:started_on, :due_on)
+    result = run_engine(profile, from: @start + 30)
 
-    assert_equal [ :nisab_start_date ], result.needs_input
-    assert_empty profile.hawls
+    assert_equal first_run, profile.hawls.order(:started_on).pluck(:started_on, :due_on)
+    assert_equal @start, result.assumed_start
   end
 
-  test "the user's nisab date replaces the question; its latest anniversary starts the hawl" do
+  test "history that starts below the nisab assumes nothing" do
+    profile = zakat_profile(:hanafi)
+    cash_account({ @start - 1 => 0, @start..@to => 20_000 })
+
+    assert_nil run_engine(profile).assumed_start
+  end
+
+  test "the start set by a madhhab change is used; its latest anniversary starts the hawl" do
     %w[hanafi shafii].each do |madhhab|
       profile = zakat_profile(madhhab)
       stated = @start - 380 # a lunar year and about a month before the history starts
@@ -77,7 +100,7 @@ class Zakat::HawlEngineTest < ActiveSupport::TestCase
 
       latest = hijri_anniversary(stated)
       assert_operator latest, :<=, @start
-      assert_empty result.needs_input, madhhab
+      assert_nil result.assumed_start, madhhab
       first = profile.hawls.order(:started_on).first
       assert_equal [ latest, "due", hijri_anniversary(latest) ], [ first.started_on, first.state, first.due_on ], madhhab
       profile.destroy!

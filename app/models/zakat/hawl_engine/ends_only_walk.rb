@@ -8,8 +8,9 @@
 # if the pool meets the nisab, and the next one starts that day; otherwise
 # it is broken and the next starts when the pool next meets the nisab.
 #
-# known_start: the user's start for a hawl already running on the first
-# recorded day; without it that hawl's start is unknown.
+# known_start: the start of a hawl already running on the first recorded day
+# (the date set by a madhhab change); without it that hawl starts on the
+# first recorded day.
 class Zakat::HawlEngine::EndsOnlyWalk
   LOT_KEY = "main".freeze
 
@@ -45,7 +46,7 @@ class Zakat::HawlEngine::EndsOnlyWalk
       if current&.due_by?(day.date)
         if meets
           current.due!(amount: day.zakatable_value, base: day.zakatable_value)
-          current = start(day.date, unknown: current.unknown)
+          current = start(day.date)
         else
           current.break!(on: day.date, reason: "below_nisab_on_due_date")
           current = nil
@@ -56,9 +57,9 @@ class Zakat::HawlEngine::EndsOnlyWalk
           current = nil
         end
       elsif meets && day.date == first_recorded
-        current = @known_start ? start(@known_start, unknown: false) : start(day.date, unknown: true)
+        current = start(@known_start || day.date)
       elsif meets
-        current = start(day.date, unknown: false)
+        current = start(day.date)
       end
     end
 
@@ -66,7 +67,7 @@ class Zakat::HawlEngine::EndsOnlyWalk
   end
 
   private
-    def start(date, unknown:)
-      Zakat::HawlEngine::Plan.start(lot_key: LOT_KEY, on: date, unknown: unknown).tap { |plan| @plans << plan }
+    def start(date)
+      Zakat::HawlEngine::Plan.start(lot_key: LOT_KEY, on: date).tap { |plan| @plans << plan }
     end
 end

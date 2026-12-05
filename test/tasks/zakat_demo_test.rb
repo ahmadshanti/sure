@@ -26,7 +26,7 @@ class ZakatDemoTest < ActiveSupport::TestCase
 
     result = assess
     assert_equal :needs_input, result.status
-    assert_equal %w[category share_percent], result.blockers.select { |b| b.kind == :needs_input }.map(&:rule).sort
+    assert_equal %w[category], result.blockers.select { |b| b.kind == :needs_input }.map(&:rule).sort
   end
 
   test "the finalized hawl has two payments on two dates and a pending correction" do

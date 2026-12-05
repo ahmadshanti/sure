@@ -17,15 +17,4 @@
       <% end %>
     <% end %>
   <% end %>
-
-  <% dashboard.questions.each do |question| %>
-    <% next unless question.rule == "nisab_start_date" %>
-    <%= render DS::Card.new(class: "gap-3", data: { zakat_question: question.rule }) do %>
-      <p class="text-sm text-primary"><%= t("zakat.questions.nisab_start_date") %></p>
-      <%= styled_form_with scope: :zakat_profile, url: zakat_nisab_start_path, method: :patch, class: "space-y-3" do |f| %>
-        <%= f.date_field :nisab_reached_on, label: t("zakat.questions.nisab_date"), max: Date.current.iso8601, required: true %>
-        <%= f.submit t("zakat.questions.save") %>
-      <% end %>
-    <% end %>
-  <% end %>
 </section>

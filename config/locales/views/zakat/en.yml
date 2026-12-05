@@ -114,9 +114,6 @@ en:
         remaining_hint: Still to pay on due zakat
     questions:
       title: Questions
-      nisab_start_date: Your wealth was already above the nisab when your history in Sure starts. On what date did it first reach the nisab?
-      nisab_date: Date your wealth reached the nisab
-      save: Save answer
       review:
         section: Accounts to check
         title:
@@ -165,6 +162,7 @@ en:
       no_price: No price
     timeline:
       title: Your zakat years (hawl)
+      assumed_start: Your wealth was already above the nisab when your records in Sure begin, so your zakat year is counted from %{date}. Zakat falls due a full lunar year after that.
       empty: No zakat year has started yet. One starts on the first day your zakatable wealth reaches the nisab.
       period: "%{start} to %{due}"
       gregorian: "%{start} to %{due}"
@@ -181,13 +179,10 @@ en:
         reject_confirm: Reject this change?
       form:
         title: Record a payment
-        intro: The payment goes to the oldest year with zakat still to pay first.
-        amount: Amount paid
-        currency: Currency
-        paid_on: Date paid
-        entry: Linked transaction (optional)
-        entry_hint: The transaction in Sure that paid it, if there is one.
-        no_entry: No linked transaction
+        intro: Choose the transaction in your accounts that paid your zakat. Its amount, currency and date are used. The payment goes first to the oldest year that still has zakat to pay.
+        entry: Transaction
+        entry_hint: Only money going out that hasn't been recorded as zakat is listed.
+        choose_entry: Choose a transaction
         submit: Record payment
       ledger:
         title: Payment history
@@ -197,7 +192,7 @@ en:
         recorded: Payment recorded.
         duplicate: This payment was already recorded.
         held: The exchange rate for that day is not available yet, so nothing was recorded. Try again later.
-        invalid: Enter an amount above zero, a currency from the list and a date that is not in the future.
+        invalid: Choose a transaction from your accounts that hasn't been recorded yet.
     explanation:
       title: How it is worked out
       pool: "Zakatable wealth on %{date}: %{amount}."
@@ -216,15 +211,12 @@ en:
       empty_note: These don't change your zakat today. Answer them now so your result is complete.
       answered: Accounts you've already answered
       category_label: What it's for
-      share_label: Your share
-      share_hint: Leave blank to answer later.
+      share: "Your share: %{percent}, split equally between the owner and everyone who counts this account in their finances."
       shared: Shared with you
       shared_by_you: You share this account
       confirm: Confirm answers
       save_changes: Save changes
       back: Back to zakat
-    answer_accounts:
-      share_missing: Enter your share to save this answer, or leave the account as it was.
     reviews:
       update:
         success: Answers saved. Your zakat is being updated.
@@ -235,17 +227,13 @@ en:
         success: Change accepted.
       reject:
         success: Change rejected.
-    nisab_starts:
-      update:
-        success: Date saved.
-        invalid: Enter a date that is not in the future.
     profiles:
       edit:
         title: Zakat settings
         current: You follow the %{madhhab} school.
         accounts:
           title: Your accounts
-          body: Change what an account is for, or your share of a shared account.
+          body: Change what an account is for.
           action: Review accounts
         change:
           title: Change madhhab

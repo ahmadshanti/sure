@@ -1,56 +1,41 @@
-# What the payment form may offer and accept for one user. The currency must
-# come from this list, a linked transaction must be one of the user's own
-# (in an account that counts in their finances), and the idempotency key
-# must be the UUID the server put in the form, so a client cannot reuse the
-# keys the engine writes itself ("advance:...", "correction:...").
+# What the payment form may offer and accept for one user. A payment is never
+# typed in: the user picks a transaction from their own accounts (in an
+# account that counts in their finances), and its amount, currency and date
+# are the payment's. Only money going out, dated today or earlier, can be
+# picked.
+#
+# The transaction's id is the idempotency key, so the same transaction is
+# recorded once however often it is submitted, and a transaction already
+# recorded is no longer offered.
 class Zakat::PaymentOptions
-  UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
   LINKABLE_LIMIT = 50
 
   def initialize(user:)
     @user = user
   end
 
-  def currencies
-    @currencies ||= ([ @user.family.primary_currency_code ] + accounts.distinct.pluck(:currency)).uniq
-  end
-
-  # Recent transactions the user may link a payment to.
+  # Recent outgoing transactions not recorded as zakat yet.
   def linkable_entries
-    Entry.where(account_id: accounts.select(:id), entryable_type: "Transaction")
-         .order(date: :desc, created_at: :desc).limit(LINKABLE_LIMIT)
+    linkable.order(date: :desc, created_at: :desc).limit(LINKABLE_LIMIT)
   end
 
-  def new_idempotency_key
-    SecureRandom.uuid
-  end
-
-  # The keyword arguments for Zakat::RecordPayment, or nil when the form is
-  # not acceptable.
+  # The keyword arguments for Zakat::RecordPayment, or nil when the chosen
+  # transaction cannot be recorded.
   def parse(params)
-    amount = parse_amount(params[:amount])
-    paid_on = parse_date(params[:paid_on])
-    return nil unless amount&.positive? && paid_on && paid_on <= Date.current
-    return nil unless currencies.include?(params[:currency]) && UUID.match?(params[:idempotency_key].to_s)
+    entry = linkable.find_by(id: params[:entry_id]) if params[:entry_id].present?
+    return nil if entry.nil?
 
-    entry = linkable_entries.unscope(:limit, :order).find_by(id: params[:entry_id]) if params[:entry_id].present?
-    { amount: amount, currency: params[:currency], paid_on: paid_on, idempotency_key: params[:idempotency_key], entry: entry }
+    { amount: entry.amount, currency: entry.currency, paid_on: entry.date, idempotency_key: entry.id, entry: entry }
   end
 
   private
+    def linkable
+      Entry.where(account_id: accounts.select(:id), entryable_type: "Transaction")
+           .where("entries.amount > 0").where(date: ..Date.current)
+           .where.not(id: Zakat::LedgerEntry.where(user: @user).where.not(entry_id: nil).select(:entry_id))
+    end
+
     def accounts
       Account.where(id: @user.family.accounts.included_in_finances_for(@user).select(:id))
-    end
-
-    def parse_amount(value)
-      BigDecimal(value.to_s)
-    rescue ArgumentError
-      nil
-    end
-
-    def parse_date(value)
-      Date.iso8601(value.to_s)
-    rescue Date::Error
-      nil
     end
 end

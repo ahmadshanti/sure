@@ -147,7 +147,7 @@ class Demo::ZakatGenerator
 
     def create_accounts!
       savings = @savings = create_account("Savings", Depository, owner: user)
-      Zakat::AccountSetting.create!(account: savings, user: user, category: "cash", share_percent: 100,
+      Zakat::AccountSetting.create!(account: savings, user: user, category: "cash",
                                     source: "user", confirmed_at: Time.current)
       deposit(savings, OPENING, 500, "Opening deposit")
       deposit(savings, FIRST_DEPOSIT, 8_500, "Salary savings")

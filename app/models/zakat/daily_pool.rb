@@ -97,21 +97,28 @@ class Zakat::DailyPool
     settings[account_id]
   end
 
+  # The first day Sure holds a balance for any of the user's accounts, before
+  # the pool's range included.
+  def history_starts_on
+    first_balance_dates.values.min
+  end
+
   private
     def user
       profile.user
     end
 
     def accounts
-      @accounts ||= Account.included_in_finances_for(user).visible.to_a
+      @accounts ||= Account.included_in_finances_for(user).visible.preload(:account_shares).to_a
     end
 
     def settings
       @settings ||= begin
         saved = Zakat::AccountSetting.where(user: user, account_id: accounts.map(&:id)).index_by(&:account_id)
-        others = Zakat::AccountSetting.others_shares(accounts.map(&:id), user)
         accounts.to_h do |account|
-          [ account.id, saved[account.id] || Zakat::AccountSetting.propose(account, user, others_share: others.fetch(account.id, 0)) ]
+          setting = saved[account.id] || Zakat::AccountSetting.propose(account, user)
+          setting.account = account
+          [ account.id, setting ]
         end
       end
     end

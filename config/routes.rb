@@ -505,7 +505,6 @@ Rails.application.routes.draw do
   namespace :zakat do
     resource :enrolment, only: :create
     resource :profile, only: %i[edit update destroy]
-    resource :nisab_start, only: :update
     resource :review, only: %i[show update]
     resources :payments, only: :create
     resources :corrections, only: [] do

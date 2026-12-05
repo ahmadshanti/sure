@@ -23,10 +23,10 @@ module ZakatTestHelper
     )
   end
 
-  # The user's answer for an account: category and share, confirmed.
-  def zakat_setting(account, category, user: zakat_user, share: 100, confirmed: true)
+  # The user's answer for an account: its category, confirmed.
+  def zakat_setting(account, category, user: zakat_user, confirmed: true)
     Zakat::AccountSetting.create!(
-      account: account, user: user, category: category, share_percent: share,
+      account: account, user: user, category: category,
       source: "user", confirmed_at: (Time.current if confirmed)
     )
   end

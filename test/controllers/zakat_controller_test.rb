@@ -42,7 +42,10 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "#zakat-dashboard"
     assert_select "[data-zakat-figure]", count: 5
     assert_select "[data-zakat-figure] .privacy-sensitive", count: 5
-    assert_select "form[action=?] input[name=?][type=hidden]", zakat_payments_path, "zakat_payment[idempotency_key]"
+    assert_select "form[action=?] select[name=?][required]", zakat_payments_path, "zakat_payment[entry_id]"
+    %w[amount currency paid_on idempotency_key].each do |typed|
+      assert_select "form[action=?] [name=?]", zakat_payments_path, "zakat_payment[#{typed}]", count: 0
+    end
     assert_select "form[action=?]", zakat_enrolment_path, count: 0
   end
 
@@ -119,19 +122,16 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "#questions form", count: 0
   end
 
-  test "the nisab start date is still asked on the dashboard" do
+  test "a hawl started from the first day of the history says so under the timeline, and nothing asks for a date" do
+    zakat_metal_price(100, (Date.current - Zakat::LOOKBACK_DAYS)..Date.current)
     zakat_profile(:maliki)
-    nisab = Zakat::Assessment::Blocker.new(kind: :needs_input, account_id: nil, rule: "nisab_start_date", date: nil)
-    Zakat::Assessment.stubs(:call).returns(
-      Zakat::Assessment::Result.new(status: :needs_input, profile: Zakat::Profile.find_by!(user: zakat_user), as_of: Date.current,
-                                    currency: "USD", expected: nil, hawls: [], blockers: [ nisab ], explanation: nil, day: nil,
-                                    plans: [], decisions: [], days: [])
-    )
+    account = zakat_account(Depository)
+    zakat_balances(account, { (Date.current - 60)..Date.current => 10_000 })
 
     get zakat_url
 
-    assert_select "#questions form[action=?]", zakat_nisab_start_path
-    assert_select "#questions a[href=?]", zakat_review_path, count: 0
+    assert_select "#timeline [data-zakat-assumed-start]", text: /#{Regexp.escape(I18n.l(Date.current - 60, format: :long))}/
+    assert_select "input[type=date]", count: 0
   end
 
   test "a running hawl shows as a ring of the lunar year, filled once on load" do

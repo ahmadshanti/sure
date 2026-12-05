@@ -52,12 +52,6 @@ class Zakat::Dashboard
     end
   end
 
-  # Questions not about one account (the nisab start date). Account answers
-  # are collected on the review page (#review).
-  def questions
-    result.blockers.select { |blocker| blocker.kind == :needs_input && blocker.account_id.nil? }
-  end
-
   def review
     @review ||= Zakat::Review.new(result: result, user: user)
   end

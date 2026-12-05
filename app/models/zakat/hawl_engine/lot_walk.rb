@@ -35,8 +35,9 @@
 #     that were below the nisab, the hawl runs from the earliest date they
 #     were held; if that anniversary has passed, zakat is due that day
 #     (Maliki detail.acquired_wealth.ribh and ribh_principal_date).
-#   known_start: the user's start for holdings already at the nisab on the
-#     first recorded day; without it that hawl's start is unknown.
+#   known_start: the start of holdings already at the nisab on the first
+#     recorded day (the date set by a madhhab change); without it that hawl
+#     starts on the first recorded day.
 class Zakat::HawlEngine::LotWalk
   Lot = Struct.new(:key, :amount, :plan)
 
@@ -133,9 +134,8 @@ class Zakat::HawlEngine::LotWalk
         return false unless meets
 
         since = ribh_completed?(day, new_money) ? @holding_since : day.date
-        return start_all(day, unknown: false, since: @known_start) if since == first_recorded && @known_start
-
-        start_all(day, unknown: since == first_recorded, since: since)
+        since = @known_start if since == first_recorded && @known_start
+        start_all(day, since: since)
       elsif @dipped_since
         resolve_dip(day, meets, new_money)
       elsif !meets
@@ -170,7 +170,7 @@ class Zakat::HawlEngine::LotWalk
       else
         @lots.each { |lot| lot.plan.break!(on: dipped_since, reason: "below_nisab") }
         @lots = []
-        start_all(day, unknown: false)
+        start_all(day)
       end
     end
 
@@ -181,7 +181,7 @@ class Zakat::HawlEngine::LotWalk
 
         lot.plan.due_on = day.date if move_due_to_today
         lot.plan.due!(amount: lot.amount, base: bases.fetch(lot))
-        lot.plan = start_plan(lot.key, day.date, unknown: lot.plan.unknown)
+        lot.plan = start_plan(lot.key, day.date)
       end
     end
 
@@ -196,9 +196,9 @@ class Zakat::HawlEngine::LotWalk
       end
     end
 
-    def start_all(day, unknown:, since: day.date)
+    def start_all(day, since: day.date)
       key = lot_key(since)
-      @lots = [ Lot.new(key, day.assets_value, start_plan(key, since, unknown: unknown)) ]
+      @lots = [ Lot.new(key, day.assets_value, start_plan(key, since)) ]
       @holding_since = nil
       complete_due(day, move_due_to_today: true) if since < day.date
       true
@@ -208,11 +208,11 @@ class Zakat::HawlEngine::LotWalk
       return unless new_money.positive?
 
       key = lot_key(day.date)
-      @lots << Lot.new(key, new_money, start_plan(key, day.date, unknown: false))
+      @lots << Lot.new(key, new_money, start_plan(key, day.date))
     end
 
-    def start_plan(key, date, unknown:)
-      Zakat::HawlEngine::Plan.start(lot_key: key, on: date, unknown: unknown).tap { |plan| @plans << plan }
+    def start_plan(key, date)
+      Zakat::HawlEngine::Plan.start(lot_key: key, on: date).tap { |plan| @plans << plan }
     end
 
     # Rounding and clamping aside, the lots always add up to the day's assets.

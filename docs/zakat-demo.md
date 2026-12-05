@@ -46,8 +46,10 @@ money, we called contemporary muftis."
 4. **Same data, different madhhab.** Switch to the Shafi'i user. "Same
    accounts. Under Shafi'i, the dip in March broke the hawl. Under Hanafi
    only the two ends count, so zakat is due."
-5. **NEEDS_INPUT.** Show a question card for a shared account: "What is your
-   share of this account?" "We don't guess. If we don't know, we ask."
+5. **NEEDS_INPUT.** Show the brokerage account on the review page: "Trading
+   or holding? That is your intent, so we ask. Everything else, your share
+   of a joint account, your hawl start, your payments, comes from your
+   accounts."
 6. **HELD.** Show the held screen. "If we can't get a trusted gold price, we
    show no number. A wrong number is worse than none."
 
@@ -122,8 +124,9 @@ at that day's rate; the amount owed stays fixed. Paying before anything is
 due is an advance.
 
 **What about shared or joint accounts?**
-The owner starts at 100%. Anyone else states their share. Shares on one
-account cannot exceed 100%, so money is never counted twice.
+Nobody types a share. An account shared with no one who counts it is the
+owner's; otherwise the owner and everyone who counts it share it equally,
+so money is never counted twice.
 
 **Why not jewellery?**
 Sure doesn't store jewellery items, their weight, purity or use, and the

@@ -10,49 +10,67 @@ class Zakat::PaymentsControllerTest < ActionDispatch::IntegrationTest
     profile = zakat_profile(:maliki)
     @older = finalized(profile, Date.current - 800, 100)
     @newer = finalized(profile, Date.current - 400, 100)
+    @account = zakat_account(Depository)
   end
 
-  test "a payment is allocated to the oldest due hawl first" do
-    post zakat_payments_url, params: payment(amount: "150")
+  test "a payment is the chosen transaction's amount and date, allocated to the oldest due hawl first" do
+    paid = spend(150, on: Date.current - 3)
+
+    post zakat_payments_url, params: { zakat_payment: { entry_id: paid.id } }
 
     assert_redirected_to zakat_url(anchor: "payments")
     rows = Zakat::LedgerEntry.where(user: zakat_user).order(:created_at)
     assert_equal [ [ @older.id, BigDecimal("100") ], [ @newer.id, BigDecimal("50") ] ], rows.map { |row| [ row.hawl_id, row.amount ] }
+    assert_equal [ [ paid.id, Date.current - 3, "USD" ] ], rows.map { |row| [ row.entry_id, row.paid_on, row.currency ] }.uniq
   end
 
-  test "submitting the same form twice records the payment once" do
-    params = payment(amount: "60")
+  test "a transaction is recorded once however often it is submitted" do
+    paid = spend(60)
 
-    2.times { post zakat_payments_url, params: params }
+    2.times { post zakat_payments_url, params: { zakat_payment: { entry_id: paid.id } } }
 
     assert_equal 1, Zakat::LedgerEntry.where(user: zakat_user).count
   end
 
-  test "a currency outside the server's list is refused" do
-    post zakat_payments_url, params: payment(amount: "60", currency: "XAU")
+  test "an amount, currency or date typed in is not accepted" do
+    paid = spend(60)
+
+    keys = capture_unpermitted_params do
+      post zakat_payments_url, params: { zakat_payment: { entry_id: paid.id, amount: "999", currency: "EUR", paid_on: "2020-01-01",
+                                                          idempotency_key: SecureRandom.uuid, fx_rate_used: "9", hawl_id: @newer.id } }
+    end
+
+    assert_equal %w[amount currency fx_rate_used hawl_id idempotency_key paid_on], keys.sort
+    row = Zakat::LedgerEntry.sole
+    assert_equal [ @older.id, BigDecimal("60"), "USD", Date.current ], [ row.hawl_id, row.amount, row.currency, row.paid_on ]
+  end
+
+  test "without a transaction nothing is recorded" do
+    post zakat_payments_url, params: { zakat_payment: { amount: "60" } }
 
     assert_redirected_to zakat_url(anchor: "payments")
+    assert_equal I18n.t("zakat.payments.create.invalid"), flash[:alert]
     assert_equal 0, Zakat::LedgerEntry.count
   end
 
-  test "only the amount is accepted as a number" do
-    keys = capture_unpermitted_params do
-      post zakat_payments_url, params: payment(amount: "60").deep_merge(zakat_payment: { fx_rate_used: "9", amount_in_hawl_currency: "999", hawl_id: @newer.id })
-    end
+  test "money coming in cannot be recorded as a payment" do
+    income = spend(-500)
 
-    assert_equal %w[amount_in_hawl_currency fx_rate_used hawl_id], keys.sort
-    assert_equal [ @older.id ], Zakat::LedgerEntry.pluck(:hawl_id)
+    post zakat_payments_url, params: { zakat_payment: { entry_id: income.id } }
+
+    assert_equal 0, Zakat::LedgerEntry.count
   end
 
-  test "a transaction from another family cannot be linked" do
-    post zakat_payments_url, params: payment(amount: "60").deep_merge(zakat_payment: { entry_id: entries(:transaction).id })
+  test "a transaction from another family cannot be recorded" do
+    post zakat_payments_url, params: { zakat_payment: { entry_id: entries(:transaction).id } }
 
-    assert_nil Zakat::LedgerEntry.sole.entry_id
+    assert_equal 0, Zakat::LedgerEntry.count
   end
 
   private
-    def payment(amount:, currency: "USD")
-      { zakat_payment: { amount: amount, currency: currency, paid_on: Date.current.iso8601, idempotency_key: SecureRandom.uuid } }
+    # amount > 0 is money going out, as Sure stores it.
+    def spend(amount, on: Date.current)
+      @account.entries.create!(name: "Zakat", date: on, amount: amount, currency: "USD", entryable: Transaction.new(kind: "standard"))
     end
 
     def finalized(profile, started_on, amount)

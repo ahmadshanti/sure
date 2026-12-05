@@ -1,7 +1,7 @@
-# Records zakat the user paid. The amount is the only number accepted: the
-# currency must be one the server offers, the rate comes from the server on
-# the payment day, and the idempotency key generated when the form rendered
-# makes a double submit record once.
+# Records zakat the user paid. Only a transaction is accepted: its amount,
+# currency and date come from the user's account (Zakat::PaymentOptions),
+# the rate comes from the server on the payment day, and the transaction is
+# recorded once however often it is submitted.
 class Zakat::PaymentsController < ApplicationController
   def create
     options = Zakat::PaymentOptions.new(user: Current.user)
@@ -14,7 +14,7 @@ class Zakat::PaymentsController < ApplicationController
 
   private
     def payment_params
-      params.require(:zakat_payment).permit(:amount, :currency, :paid_on, :entry_id, :idempotency_key)
+      params.require(:zakat_payment).permit(:entry_id)
     end
 
     def flash_for(status)

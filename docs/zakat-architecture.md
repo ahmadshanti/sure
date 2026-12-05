@@ -214,9 +214,9 @@ paper_money_nisab_metal:
 - Output per account: `INCLUDED`, `EXCLUDED` (with rule), `UNSUPPORTED` (deferred asset kind), or `NEEDS_INPUT` (question for the user).
 
 ### 6.4 Ownership resolver (D4)
-- Owner of the account: 100% unless they set a lower share.
-- Shared member: `NEEDS_INPUT` until a share is confirmed.
-- Validation: Σ shares per account ≤ 100%. The same balance cannot be fully counted by two users.
+- Not shared with anyone who counts it: the owner holds 100%.
+- Otherwise the owner and each user who includes it in their finances hold equal parts (`Zakat::AccountSetting#share_fraction`). Nothing is typed in.
+- The parts always add up to 100%, so the same balance cannot be counted twice.
 
 ### 6.5 Price resolver (D6, C10)
 
@@ -409,7 +409,7 @@ Finalized obligations are **never** overwritten. Only an accepted adjustment cha
 ## 9. Security and tenancy
 
 - All queries scoped through `Current.family` and the user's ownership shares; zakat records belong to a user, not the family.
-- Classification and ownership edits require `Account.writable_by(user)` for the account owner; members can only set their own share.
+- Classification and ownership edits require `Account.writable_by(user)` for the account owner; each user answers only their own category; shares are never set by hand.
 - No price, rate, nisab or amount is accepted from the client; only user facts (madhhab, ownership %, withdrawability, jewellery use, payments).
 - Payments: idempotency key + DB unique index; finalization guarded by the hawl row's state transition (`due → finalized`, row lock) and sidekiq-unique-jobs.
 - All money math in `BigDecimal`; amounts stored as `decimal(19,4)`.

@@ -1,4 +1,4 @@
-<%# locals: (dashboard:, options:, currency:) %>
+<%# locals: (dashboard:, options:) %>
 <section id="payments" class="space-y-4">
   <h2 class="text-lg font-medium text-primary"><%= t("zakat.payments.title") %></h2>
 
@@ -29,13 +29,10 @@
     <h3 class="text-sm font-medium text-primary"><%= t("zakat.payments.form.title") %></h3>
     <p class="text-xs text-secondary"><%= t("zakat.payments.form.intro") %></p>
     <%= styled_form_with scope: :zakat_payment, url: zakat_payments_path, method: :post, class: "space-y-3" do |f| %>
-      <%= f.hidden_field :idempotency_key, value: options.new_idempotency_key %>
-      <%= f.number_field :amount, label: t("zakat.payments.form.amount"), min: "0.01", step: "0.01", required: true %>
-      <%= f.select :currency, options.currencies, { label: t("zakat.payments.form.currency"), selected: currency } %>
-      <%= f.date_field :paid_on, label: t("zakat.payments.form.paid_on"), value: Date.current.iso8601, max: Date.current.iso8601, required: true %>
       <%= f.select :entry_id,
                    options.linkable_entries.map { |entry| [ "#{l(entry.date)} · #{entry.name} · #{format_money(entry.amount_money)}", entry.id ] },
-                   { label: t("zakat.payments.form.entry"), help_text: t("zakat.payments.form.entry_hint"), include_blank: t("zakat.payments.form.no_entry") } %>
+                   { label: t("zakat.payments.form.entry"), help_text: t("zakat.payments.form.entry_hint"), include_blank: t("zakat.payments.form.choose_entry") },
+                   { required: true } %>
       <%= f.submit t("zakat.payments.form.submit") %>
     <% end %>
   <% end %>

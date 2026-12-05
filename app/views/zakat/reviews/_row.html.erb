@@ -1,7 +1,6 @@
 <%# locals: (row:, errors: nil, submitted: nil) %>
 <% account = row.account %>
 <% category = submitted&.dig(:category).presence || row.setting.category %>
-<% share = submitted ? submitted[:share_percent] : row.setting.share_percent&.to_s&.sub(/\.0+\z/, "") %>
 <% field_id = "zakat-review-#{account.id}" %>
 <%= tag.div data: { zakat_review_row: account.id } do %>
   <%= render DS::ReviewRow.new do |review_row| %>
@@ -14,18 +13,6 @@
                          id: "#{field_id}-category", class: "form-field__input" %>
         </div>
       </div>
-      <% if row.share_asked %>
-        <div class="form-field w-28">
-          <div class="form-field__body">
-            <%= label_tag "#{field_id}-share", t("zakat.review.share_label"), class: "form-field__label" %>
-            <div class="flex items-center gap-1">
-              <%= number_field_tag "zakat_review[rows][][share_percent]", share, id: "#{field_id}-share", class: "form-field__input",
-                                   min: 0, max: 100, step: "0.01", autocomplete: "off", aria: { describedby: "#{field_id}-share-hint" } %>
-              <span class="text-sm text-secondary" aria-hidden="true">%</span>
-            </div>
-          </div>
-        </div>
-      <% end %>
     <% end %>
 
     <div class="space-y-1">
@@ -33,13 +20,13 @@
         <p class="text-sm font-medium text-primary"><%= account.name %></p>
         <% if !account.owned_by?(Current.user) %>
           <%= render DS::Pill.new(label: t("zakat.review.shared"), tone: :neutral, marker: false, size: :sm) %>
-        <% elsif row.share_asked %>
+        <% elsif row.shared %>
           <%= render DS::Pill.new(label: t("zakat.review.shared_by_you"), tone: :neutral, marker: false, size: :sm) %>
         <% end %>
       </div>
       <p class="text-xs text-secondary"><%= format_money(account.balance_money) %></p>
-      <% if row.share_asked %>
-        <p id="<%= field_id %>-share-hint" class="text-xs text-secondary"><%= t("zakat.review.share_hint") %></p>
+      <% if row.shared %>
+        <p class="text-xs text-secondary"><%= t("zakat.review.share", percent: number_to_percentage(row.setting.share_percent, precision: 2, strip_insignificant_zeros: true)) %></p>
       <% end %>
       <% Array(errors).each do |message| %>
         <p class="text-xs text-destructive" role="alert"><%= message %></p>

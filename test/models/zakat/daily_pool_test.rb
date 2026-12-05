@@ -10,20 +10,20 @@ class Zakat::DailyPoolTest < ActiveSupport::TestCase
     zakat_metal_price(100, @day) # nisab 85 g x 100 = 8,500 USD
   end
 
-  test "a shared account counts only the user's confirmed share" do
+  test "an account shared with nobody else counts in full" do
     profile = zakat_profile(:shafii)
     account = zakat_account(Depository)
     zakat_balances(account, { @day => 50_000 })
-    zakat_setting(account, "cash", share: 40)
 
     day = zakat_pool(profile, @day, @day).days.first
 
-    assert_equal BigDecimal("20000"), day.zakatable_value
+    assert_equal BigDecimal("50000"), day.zakatable_value
     assert_equal BigDecimal("8500"), day.nisab_value
     assert day.meets_nisab?
     assert_empty day.flags
   end
-  test "a share the member has not stated is NEEDS_INPUT and not counted" do
+
+  test "an account shared with another user who counts it is split equally, without asking" do
     profile = zakat_profile(:shafii)
     account = zakat_account(Depository, user: users(:sso_only))
     AccountShare.create!(account: account, user: zakat_user, permission: "read_only", include_in_finances: true)
@@ -31,23 +31,20 @@ class Zakat::DailyPoolTest < ActiveSupport::TestCase
 
     day = zakat_pool(profile, @day, @day).days.first
 
-    assert_equal 0, day.zakatable_value
-    assert_includes day.flags, :needs_input
-    assert_equal :needs_input, day.lines.first.status
+    assert_equal BigDecimal("25000"), day.zakatable_value
+    assert_equal :counted, day.lines.first.status
+    assert_not_includes day.flags, :needs_input
   end
 
-  test "the owner's unsaved share is not counted at 100% once another user stated theirs" do
+  test "a user the account is shared with but who leaves it out of their finances takes no part" do
     profile = zakat_profile(:shafii)
     account = zakat_account(Depository)
-    AccountShare.create!(account: account, user: users(:sso_only), permission: "read_only", include_in_finances: true)
-    Zakat::AccountSetting.create!(account: account, user: users(:sso_only), category: "cash", share_percent: 50,
-                                  source: "user", confirmed_at: Time.current)
+    AccountShare.create!(account: account, user: users(:sso_only), permission: "read_only", include_in_finances: false)
     zakat_balances(account, { @day => 50_000 })
 
     day = zakat_pool(profile, @day, @day).days.first
 
-    assert_equal 0, day.zakatable_value
-    assert_equal :needs_input, day.lines.first.status
+    assert_equal BigDecimal("50000"), day.zakatable_value
   end
 
   test "a personal-use home is excluded with its ruling" do

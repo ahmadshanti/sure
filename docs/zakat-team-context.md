@@ -75,7 +75,7 @@ These are final. Code and prompts follow them; do not reopen them without tellin
 10. **Separate lots** (new money with its own hawl, e.g. Maliki salary): spending reduces the **oldest** lot first.
 11. **Mid-hawl madhhab change:** the user chooses to continue the running hawl or restart.
 12. **Prices from the server only.** FX, gold (XAU) and silver (XAG) through Sure's exchange-rate providers. Order: valid stored rate -> primary provider -> fallback provider -> **hold** (no final result). TTL 24 hours for today's rate. The client never sends a price.
-13. **Ownership share:** Sure has no ownership %, so the owner starts at 100% and a user an account is shared with must state their share. Shares per account cannot exceed 100%.
+13. **Ownership share:** Sure has no ownership %, so the share is equal parts for the owner and every user who counts the account in their finances (100% when nobody else does), worked out from Sure's sharing, never typed in. The parts always add up to 100%.
 14. **Only data Sure stores.** If a ruling needs data Sure lacks, the app asks the user (NEEDS_INPUT) or documents it as out of scope. **Jewellery is out of scope.**
 15. **Schema simplified to four tables** with no requirement lost (section 5 of the architecture).
 16. **Mufti consultations:** the team consulted contemporary muftis by phone; their names, dates and answers must be recorded in `docs/zakat.md` (open item for Baraa).
@@ -202,7 +202,7 @@ To avoid git conflicts, Baraa edits only `docs/` and pulls before every push: `g
 - **Where does each rule come from?** Every line in the explanation links to its citation in the policy file and the research.
 - **What if a price service is down?** Stored rate within 24 hours, then fallback, then HELD: no final number is shown rather than a wrong one.
 - **What if I edit last year's transaction?** The finalized obligation does not change; the app proposes a correction (arrears or overpayment) that the user accepts.
-- **Shared accounts?** Each user states their share; shares cannot exceed 100%, so the same money is never counted twice.
+- **Shared accounts?** The owner and everyone who counts the account share it equally, so the same money is never counted twice. Nobody types a share.
 - **Why not jewellery?** Sure does not store jewellery items, weight, purity or use; the app says so instead of guessing.
 - **Why lunar only?** Team decision with the muftis; the rate is 2.5% on a Hijri year.
 - **How do you know it is correct?** TDD, one test at a time, plus the focused regression set after every step and the full suite at the end.

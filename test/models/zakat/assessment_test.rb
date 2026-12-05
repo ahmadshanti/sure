@@ -20,37 +20,34 @@ class Zakat::AssessmentTest < ActiveSupport::TestCase
     assert_empty result.hawls
   end
 
-  test "an unanswered share on a material account needs input, with the account in blockers" do
+  test "an unanswered category on a material account needs input, with the account in blockers" do
     zakat_profile(:shafii)
     cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
-    shared = zakat_account(Depository, user: users(:sso_only))
-    AccountShare.create!(account: shared, user: zakat_user, permission: "read_only", include_in_finances: true)
-    zakat_balances(shared, { @from..@as_of => 50_000 })
-    empty_shared = zakat_account(Depository, user: users(:sso_only))
-    AccountShare.create!(account: empty_shared, user: zakat_user, permission: "read_only", include_in_finances: true)
-    zakat_balances(empty_shared, { @from..@as_of => 0 })
+    brokerage = zakat_account(Investment, subtype: "brokerage")
+    zakat_balances(brokerage, { @from..@as_of => 50_000 })
+    empty_brokerage = zakat_account(Investment, subtype: "brokerage")
+    zakat_balances(empty_brokerage, { @from..@as_of => 0 })
 
     result = assess
 
     assert_equal :needs_input, result.status
-    assert_equal [ [ :needs_input, shared.id, "share_percent" ], [ :unknown, empty_shared.id, "needs_input" ] ],
+    assert_equal [ [ :needs_input, brokerage.id, "category" ], [ :unknown, empty_brokerage.id, "needs_input" ] ],
                  result.blockers.map { |blocker| [ blocker.kind, blocker.account_id, blocker.rule ] }
   end
 
   # Team rule: a line is material when its value is not zero. An unanswered
   # line worth nothing cannot change the figure, so the result is partial,
   # not final, and names the line.
-  test "an unanswered share on an empty account makes the result partial" do
+  test "an unanswered category on an empty account makes the result partial" do
     zakat_profile(:shafii)
     cash_account({ @from => 0, (@from + 1)..@as_of => 20_000 })
-    empty_shared = zakat_account(Depository, user: users(:sso_only))
-    AccountShare.create!(account: empty_shared, user: zakat_user, permission: "read_only", include_in_finances: true)
-    zakat_balances(empty_shared, { @from..@as_of => 0 })
+    empty_brokerage = zakat_account(Investment, subtype: "brokerage")
+    zakat_balances(empty_brokerage, { @from..@as_of => 0 })
 
     result = assess
 
     assert_equal :partial, result.status
-    assert_equal [ [ :unknown, empty_shared.id, "needs_input" ] ],
+    assert_equal [ [ :unknown, empty_brokerage.id, "needs_input" ] ],
                  result.blockers.map { |blocker| [ blocker.kind, blocker.account_id, blocker.rule ] }
     assert_equal BigDecimal("500"), result.expected
   end

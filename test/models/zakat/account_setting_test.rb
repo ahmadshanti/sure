@@ -6,38 +6,38 @@ class Zakat::AccountSettingTest < ActiveSupport::TestCase
     @member = users(:family_member)
   end
 
-  test "the owner's cash account is proposed at 100% and needs no question" do
-    setting = Zakat::AccountSetting.for(accounts(:depository), @owner)
+  test "an account shared with nobody who counts it is wholly the owner's" do
+    setting = Zakat::AccountSetting.for(accounts(:investment), @owner)
 
-    assert_equal "cash", setting.category
     assert_equal 100, setting.share_percent
-    assert_not setting.needs_input?
+    assert_equal 1, setting.share_fraction
   end
 
-  test "an account shared with a member needs their share first" do
-    setting = Zakat::AccountSetting.for(accounts(:depository), @member)
+  test "the owner and a user who counts the shared account hold half each, and neither is asked" do
+    owner = Zakat::AccountSetting.for(accounts(:depository), @owner)
+    member = Zakat::AccountSetting.for(accounts(:depository), @member)
 
-    assert_nil setting.share_percent
-    assert setting.needs_input?
+    assert_equal [ 50, 50 ], [ owner.share_percent, member.share_percent ]
+    assert_equal "cash", owner.category
+    assert_not owner.needs_input?
+    assert_not member.needs_input?
   end
 
-  test "the owner is asked their share once someone the account is shared with has stated theirs" do
-    Zakat::AccountSetting.create!(account: accounts(:depository), user: @member, category: "cash", share_percent: 40,
-                                  source: "user", confirmed_at: Time.current)
+  test "every user who counts the account takes an equal part, adding up to the whole" do
+    third = User.create!(family: @owner.family, first_name: "Third", last_name: "Holder", email: "third-holder@example.com",
+                         password: "password123456")
+    AccountShare.create!(account: accounts(:depository), user: third, permission: "read_only", include_in_finances: true)
+    settings = [ @owner, @member, third ].map { |user| Zakat::AccountSetting.for(accounts(:depository), user) }
 
-    setting = Zakat::AccountSetting.for(accounts(:depository), @owner)
-
-    assert_nil setting.share_percent
-    assert setting.needs_input?
+    assert_equal [ BigDecimal("33.33") ] * 3, settings.map(&:share_percent)
+    assert_in_delta 1, settings.sum(&:share_fraction), BigDecimal("1e-15")
   end
 
-  test "an owner's saved share is kept whatever others state" do
-    Zakat::AccountSetting.create!(account: accounts(:depository), user: @owner, category: "cash", share_percent: 60,
-                                  source: "user", confirmed_at: Time.current)
-    Zakat::AccountSetting.create!(account: accounts(:depository), user: @member, category: "cash", share_percent: 40,
-                                  source: "user", confirmed_at: Time.current)
+  test "a user who leaves a shared account out of their finances holds none of it" do
+    account_shares(:depository_shared_with_member).update!(include_in_finances: false)
 
-    assert_equal BigDecimal("60"), Zakat::AccountSetting.for(accounts(:depository), @owner).share_percent
+    assert_equal 0, Zakat::AccountSetting.for(accounts(:depository), @member).share_percent
+    assert_equal 100, Zakat::AccountSetting.for(accounts(:depository), @owner).share_percent
   end
 
   test "intent-dependent categories need confirmation" do
@@ -47,7 +47,7 @@ class Zakat::AccountSettingTest < ActiveSupport::TestCase
 
   test "a confirmed setting needs no input" do
     setting = Zakat::AccountSetting.create!(account: accounts(:property), user: @owner, category: "personal_use",
-                                            share_percent: 100, confirmed_at: Time.current)
+                                            confirmed_at: Time.current)
 
     assert_not setting.needs_input?
   end
@@ -55,22 +55,7 @@ class Zakat::AccountSettingTest < ActiveSupport::TestCase
   test "liabilities are debts and assets cannot be debts" do
     assert_equal "debt", Zakat::AccountSetting.for(accounts(:loan), @owner).category
 
-    setting = Zakat::AccountSetting.new(account: accounts(:depository), user: @owner, category: "debt", share_percent: 100)
+    setting = Zakat::AccountSetting.new(account: accounts(:depository), user: @owner, category: "debt")
     assert_not setting.valid?
-  end
-
-  test "shares of one account cannot add up to more than 100%" do
-    Zakat::AccountSetting.create!(account: accounts(:depository), user: @owner, category: "cash", share_percent: 60)
-    member = Zakat::AccountSetting.new(account: accounts(:depository), user: @member, category: "cash", share_percent: 50)
-
-    assert_not member.valid?
-    member.share_percent = 40
-    assert member.valid?
-  end
-
-  test "a share counts as its fraction" do
-    setting = Zakat::AccountSetting.new(share_percent: 40)
-
-    assert_equal BigDecimal("0.4"), setting.share_fraction
   end
 end

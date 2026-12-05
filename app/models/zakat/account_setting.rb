@@ -1,12 +1,18 @@
 # How one user's zakat treats one account: the zakat category of the money in
-# it and the share of it the user owns. Sure has no ownership percentages, so
-# the owner starts at 100% and anyone the account is shared with must state
-# their share before it counts (docs/zakat-architecture.md, D4). Once one of
-# them has, the owner is asked as well.
+# it and the share of it the user owns.
+#
+# The share is never typed in: it comes from who holds the account in Sure.
+# An account shared with nobody who counts it is wholly its owner's; otherwise
+# the owner and every user who includes it in their finances hold equal parts,
+# so the parts always add up to the whole account. A user it is shared with
+# who leaves it out of their finances holds none of it. (The share_percent
+# column is no longer read or written.)
 #
 # A setting that has not been saved is a proposal from Zakat::AccountSetting.for
 # and is never treated as the user's answer.
 class Zakat::AccountSetting < ApplicationRecord
+  self.ignored_columns += [ "share_percent" ]
+
   belongs_to :account
   belongs_to :user
 
@@ -32,10 +38,8 @@ class Zakat::AccountSetting < ApplicationRecord
 
   validates :category, inclusion: { in: CATEGORIES }
   validates :source, inclusion: { in: %w[user subtype_map default] }
-  validates :share_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
   validates :user_id, uniqueness: { scope: :account_id }
   validate :category_matches_account_side
-  validate :shares_do_not_exceed_whole_account
 
   scope :confirmed, -> { where.not(confirmed_at: nil) }
 
@@ -44,22 +48,9 @@ class Zakat::AccountSetting < ApplicationRecord
     find_by(account: account, user: user) || propose(account, user)
   end
 
-  # The owner starts at 100% until someone the account is shared with states
-  # a share; from then on the owner is asked too, so the shares are never
-  # counted as more than the whole account. others_share: the other users'
-  # saved shares, when the caller has already loaded them.
-  def self.propose(account, user, others_share: nil)
+  def self.propose(account, user)
     category, source = proposed_category(account)
-    share = if account.owned_by?(user)
-      others_share ||= where(account: account).where.not(user: user).sum(:share_percent)
-      others_share.zero? ? 100 : nil
-    end
-    new(account: account, user: user, category: category, source: source, share_percent: share)
-  end
-
-  # account id => the saved shares of users other than this one.
-  def self.others_shares(account_ids, user)
-    where(account_id: account_ids).where.not(user: user).group(:account_id).sum(:share_percent)
+    new(account: account, user: user, category: category, source: source)
   end
 
   def self.proposed_category(account)
@@ -93,18 +84,23 @@ class Zakat::AccountSetting < ApplicationRecord
     LIABILITY_TYPES.include?(account.accountable_type)
   end
 
-  # A question the page must ask before this account can count: the user's
-  # share of an account shared with them, or the intent behind an account
-  # whose category depends on it.
+  # A question the page must ask before this account can count: the intent
+  # behind an account whose category depends on it.
   def needs_input?
-    return false if confirmed?
-    return true if share_percent.nil?
-
-    INTENT_DEPENDENT.include?(category)
+    !confirmed? && INTENT_DEPENDENT.include?(category)
   end
 
+  # The part of the account the user holds, from 0 to 1.
   def share_fraction
-    (share_percent || 0).to_d / 100
+    return BigDecimal("0") if account.nil? || user_id.nil?
+
+    counting = account.account_shares.select(&:include_in_finances)
+    holds = account.owner_id == user_id || counting.any? { |share| share.user_id == user_id }
+    holds ? BigDecimal("1") / (counting.size + 1) : BigDecimal("0")
+  end
+
+  def share_percent
+    (share_fraction * 100).round(2)
   end
 
   private
@@ -116,12 +112,5 @@ class Zakat::AccountSetting < ApplicationRecord
       elsif category == "debt"
         errors.add(:category, :inclusion)
       end
-    end
-
-    def shares_do_not_exceed_whole_account
-      return if account_id.nil? || share_percent.nil?
-
-      others = self.class.where(account_id: account_id).where.not(id: id).sum(:share_percent)
-      errors.add(:share_percent, :less_than_or_equal_to, count: 100 - others) if others + share_percent > 100
     end
 end

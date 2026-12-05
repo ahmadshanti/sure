@@ -131,15 +131,28 @@ citation). Users see only the citation (above).
 
 ## Questions
 
+Nothing the user owns is typed in; it all comes from their accounts in Sure:
+
+- **Share of an account.** An account shared with nobody who counts it is
+  wholly its owner's. Otherwise the owner and every user who includes it in
+  their finances hold equal parts (`Zakat::AccountSetting#share_fraction`),
+  so the parts add up to the whole account and money is never counted twice.
+- **Start of the hawl.** When the balance history starts above the nisab,
+  the hawl starts on the first day Sure holds a balance for any of the
+  user's accounts, and zakat falls due a full lunar year later. The page
+  says so under the timeline. A madhhab change sets
+  `zakat_profiles.nisab_reached_on`, which takes its place.
+- **Payments.** The user picks an outgoing transaction from their accounts;
+  its amount, currency and date are the payment. A transaction is recorded
+  once.
+
 The page asks instead of guessing (`needs_input`). An unanswered account
 counts as nothing until it is answered, and only blocks the result when it
 holds money that day.
 
 | Question | When |
 | --- | --- |
-| **Your share** of an account | The account is shared with the user, or the user owns it and shares it with others. Its owner starts at 100% until someone it is shared with states a share; from then on the owner is asked too, so an account is never counted at more than 100% across users. Shares in one account cannot add up to more than 100%. |
 | **What the account holds** (category) | The category depends on intent: trading or holding investments, withdrawable or locked pensions, personal-use or rental property, trade goods. Pension wrappers are never classified by their tax type. Each user answers for their own zakat only (their own `zakat_account_settings` row), so a view-only user can answer too; nobody else's answer or the account changes. |
-| **When you first reached the nisab** | The balance history starts above the nisab, so the hawl's start is unknown. Stored as `zakat_profiles.nisab_reached_on`; the hawl runs from its latest lunar anniversary. |
 
 Account questions are answered on one review page (`/zakat/review`,
 `Zakat::ReviewsController`), not one form per account:
@@ -150,11 +163,9 @@ Account questions are answered on one review page (`/zakat/review`,
   proposal (`Zakat::AccountSetting.propose`) already selected, in plain
   words. Answers already given are listed below so they can be changed.
 - `Zakat::AnswerAccounts` saves every row in one transaction or none: one
-  invalid row (a category on the wrong side, shares over 100%) saves
-  nothing, and an account outside the user's finances saves nothing. A
-  blank share is left to answer later. An unchanged, confirmed answer is
-  not touched. Answers on one account are serialized with a transaction
-  advisory lock so two users cannot exceed 100% together.
+  invalid row (a category on the wrong side) saves nothing, and an account
+  outside the user's finances saves nothing. An unchanged, confirmed
+  answer is not touched.
 - New users land on the review right after opting in; the dashboard shows
   one link to it while anything is pending; settings link to it.
 

@@ -6,8 +6,7 @@
 #   result.expected  # 2.5% of the running hawl's pool on as_of; an estimate
 #
 # Status (docs/zakat-architecture.md, section 7), first match wins:
-#   needs_input  a material account needs the user's answer, or the user's
-#                nisab date is needed
+#   needs_input  a material account needs the user's answer
 #   held         a price for as_of, or for a due date, could not be resolved
 #   partial      a rule is unsupported (only a policy key missing by mistake
 #                can do this; no current policy does), or an unanswered or
@@ -17,15 +16,17 @@
 # line with a value blocks final as needs_input or held.
 class Zakat::Assessment
   # days: every pool day the assessment walked (for the monthly breakdown).
-  Result = Data.define(:status, :profile, :as_of, :currency, :expected, :hawls, :blockers, :explanation, :day, :plans, :decisions, :days) do
-    def initialize(days: [], **rest)
+  # assumed_start: the hawl start taken from the first day of the balance
+  # history (Zakat::HawlEngine), or nil.
+  Result = Data.define(:status, :profile, :as_of, :currency, :expected, :hawls, :blockers, :explanation, :day, :plans,
+                       :decisions, :days, :assumed_start) do
+    def initialize(days: [], assumed_start: nil, **rest)
       super
     end
   end
 
   # kind: :needs_input, :price_hold or :unsupported. rule: the question
-  # (share_percent, category, nisab_start_date), the held point (as_of,
-  # due_date) or the missing policy key.
+  # (category), the held point (as_of, due_date) or the missing policy key.
   Blocker = Data.define(:kind, :account_id, :rule, :date)
 
   def self.call(...)
@@ -54,7 +55,7 @@ class Zakat::Assessment
     Result.new(
       status: status, profile: @profile, as_of: @as_of, currency: pool.currency, expected: expected,
       hawls: @profile.hawls.order(:due_on, :lot_key).to_a, blockers: blockers, explanation: explanation,
-      day: day, plans: engine.plans, decisions: engine.decisions, days: pool.days
+      day: day, plans: engine.plans, decisions: engine.decisions, days: pool.days, assumed_start: engine.assumed_start
     )
   end
 
@@ -79,13 +80,9 @@ class Zakat::Assessment
 
     def line_blockers(day)
       unresolved = day.lines.select { |line| %i[needs_input unsupported].include?(line.status) && line.material? }
-      questions = unresolved.select { |line| line.status == :needs_input }
-      unanswered_shares = unanswered_share_ids(questions.map(&:account_id))
-
       material = unresolved.map do |line|
         if line.status == :needs_input
-          rule = unanswered_shares.include?(line.account_id) ? "share_percent" : "category"
-          Blocker.new(kind: :needs_input, account_id: line.account_id, rule: rule, date: day.date)
+          Blocker.new(kind: :needs_input, account_id: line.account_id, rule: "category", date: day.date)
         else
           Blocker.new(kind: :unsupported, account_id: line.account_id, rule: line.decision&.rule_key, date: day.date)
         end
@@ -101,18 +98,8 @@ class Zakat::Assessment
       end
     end
 
-    # Accounts the user has not stated a share of: shared with them, with
-    # no saved setting.
-    def unanswered_share_ids(account_ids)
-      return [] if account_ids.empty?
-
-      answered = Zakat::AccountSetting.where(user: @user, account_id: account_ids).pluck(:account_id)
-      owned = Account.where(id: account_ids, owner_id: @user.id).pluck(:id)
-      account_ids - answered - owned
-    end
-
     def engine_blockers(engine, day)
-      blockers = engine.needs_input.map { |rule| Blocker.new(kind: :needs_input, account_id: nil, rule: rule.to_s, date: nil) }
+      blockers = []
       blockers << Blocker.new(kind: :price_hold, account_id: nil, rule: "as_of", date: day.date) if day.held?
       blockers << Blocker.new(kind: :price_hold, account_id: nil, rule: "due_date", date: engine.held_on) if engine.held_on
       blockers += engine.unsupported.map { |key| Blocker.new(kind: :unsupported, account_id: nil, rule: key, date: nil) }

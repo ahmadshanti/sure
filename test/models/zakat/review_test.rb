@@ -35,24 +35,24 @@ class Zakat::ReviewTest < ActiveSupport::TestCase
     review = review_with(
       blocker(:unknown, empty, "needs_input"),
       blocker(:needs_input, @depository, "category"),
-      blocker(:needs_input, @depository, "share_percent")
+      blocker(:needs_input, @depository, "category")
     )
 
     assert_equal [ @depository, empty ], review.pending.map(&:account)
   end
 
-  test "the share is asked on accounts shared with the user and on owned accounts shared with others" do
+  test "an account is marked shared when it is shared with the user or the user shares it with others" do
     own_alone = zakat_account(Depository, user: users(:family_admin))
     admin_review = review_with(blocker(:needs_input, @depository, "category"), blocker(:needs_input, own_alone, "category"),
                                user: users(:family_admin))
 
-    assert_equal({ @depository => true, own_alone => false }, admin_review.pending.to_h { |row| [ row.account, row.share_asked ] })
-    assert review_with(blocker(:needs_input, @credit_card, "share_percent")).pending.first.share_asked
+    assert_equal({ @depository => true, own_alone => false }, admin_review.pending.to_h { |row| [ row.account, row.shared ] })
+    assert review_with(blocker(:needs_input, @credit_card, "category")).pending.first.shared
   end
 
   test "answered lists the user's confirmed settings, not pending ones" do
-    zakat_setting(@credit_card, "debt", user: @member, share: 50)
-    zakat_setting(@depository, "cash", user: @member, share: 50, confirmed: false)
+    zakat_setting(@credit_card, "debt", user: @member)
+    zakat_setting(@depository, "cash", user: @member, confirmed: false)
 
     review = review_with
 
@@ -61,7 +61,7 @@ class Zakat::ReviewTest < ActiveSupport::TestCase
   end
 
   test "answered leaves out accounts no longer in the user's finances" do
-    zakat_setting(@credit_card, "debt", user: @member, share: 50)
+    zakat_setting(@credit_card, "debt", user: @member)
     AccountShare.where(account: @credit_card, user: @member).update_all(include_in_finances: false)
 
     assert_empty review_with.answered

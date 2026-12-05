@@ -1,7 +1,7 @@
 # The account review: every account the user still has to answer about, with
 # Sure's proposal filled in, saved in one go (Zakat::AnswerAccounts), plus the
-# answers already given, so they can be changed. Only amounts-free answers
-# are accepted: a category and the user's share.
+# answers already given, so they can be changed. Only a category is
+# accepted: the user's share comes from who holds the account.
 class Zakat::ReviewsController < ApplicationController
   before_action :require_enrolment
 
@@ -39,7 +39,7 @@ class Zakat::ReviewsController < ApplicationController
     end
 
     def rows_params
-      @rows_params ||= params.fetch(:zakat_review, {}).permit(rows: %i[account_id category share_percent])
+      @rows_params ||= params.fetch(:zakat_review, {}).permit(rows: %i[account_id category])
                              .fetch(:rows, []).map { |row| row.to_h.symbolize_keys }
     end
 end

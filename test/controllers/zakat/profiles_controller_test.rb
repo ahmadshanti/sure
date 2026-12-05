@@ -55,13 +55,4 @@ class Zakat::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_not @profile.reload.enrolled?
     assert Zakat::Profile.exists?(@profile.id)
   end
-
-  test "the user answers the date their wealth reached the nisab" do
-    assert_enqueued_with(job: Zakat::RecalculateJob) do
-      patch zakat_nisab_start_url, params: { zakat_profile: { nisab_reached_on: "2025-03-01" } }
-    end
-
-    assert_redirected_to zakat_url(anchor: "questions")
-    assert_equal Date.new(2025, 3, 1), @profile.reload.nisab_reached_on
-  end
 end
