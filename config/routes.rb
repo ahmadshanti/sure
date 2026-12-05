@@ -506,7 +506,7 @@ Rails.application.routes.draw do
     resource :enrolment, only: :create
     resource :profile, only: %i[edit update destroy]
     resource :nisab_start, only: :update
-    resources :account_settings, only: :update
+    resource :review, only: %i[show update]
     resources :payments, only: :create
     resources :corrections, only: [] do
       member do

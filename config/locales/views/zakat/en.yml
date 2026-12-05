@@ -24,19 +24,19 @@ en:
       gold: Gold
       silver: Silver
     categories:
-      cash: Cash and bank balances
-      crypto: Cryptocurrency
-      gold: Gold kept as savings or investment
-      silver: Silver kept as savings or investment
-      trade_goods: Goods held for resale
-      investment_trading: Investments held to trade
-      investment_holding: Investments held long term
-      retirement_withdrawable: Retirement money I can withdraw now
-      retirement_locked: Retirement money I cannot withdraw yet
-      personal_use: For personal use (home, car)
-      rental_property: Property rented out
-      debt: A debt I owe
-      excluded: Not mine / leave out
+      cash: Money I spend and save
+      crypto: Cryptocurrency I hold
+      gold: Gold I keep as savings
+      silver: Silver I keep as savings
+      trade_goods: Goods I bought to sell
+      investment_trading: Investments I buy and sell for profit
+      investment_holding: Investments I keep for the long term
+      retirement_withdrawable: A pension I can take money out of now
+      retirement_locked: A pension I can't take money out of yet
+      personal_use: Something I use, like my home or car
+      rental_property: Property I rent out
+      debt: Money I owe
+      excluded: Not mine, leave it out
     hawl_states:
       running: Running
       broken: Ended early
@@ -49,7 +49,7 @@ en:
         body: Every account is answered and every price is known.
       needs_input:
         title: A few answers are needed
-        body: Some accounts need your answer before your zakat can be worked out. Answer the questions below.
+        body: Some accounts need a quick check before your zakat can be worked out.
       held:
         title: Waiting for a price
         body: A gold, silver or exchange rate price could not be found yet, so some figures are not shown. They fill in once the price is available.
@@ -109,17 +109,19 @@ en:
         remaining_hint: Still to pay on due zakat
     questions:
       title: Questions
-      intro: Your answers decide how these accounts count. Nothing is counted on a guess.
-      share_percent: This account is shared with you. What share of the money in it is yours?
-      category: What is the money in this account for?
       nisab_start_date: Your wealth was already above the nisab when your history in Sure starts. On what date did it first reach the nisab?
       nisab_date: Date your wealth reached the nisab
-      category_label: What the money is for
-      category_hint: This decides whether and how the account counts toward zakat.
-      ask_owner: Only someone who can edit this account can set what it is for. Ask its owner.
-      share_label: Your share (%)
-      share_hint: 100 if all of it is yours.
       save: Save answer
+      review:
+        section: Accounts to check
+        title:
+          one: 1 account needs a quick check
+          other: "%{count} accounts need a quick check"
+        blocking:
+          one: Your zakat can't be worked out until you answer the account with money in it.
+          other: Your zakat can't be worked out until you answer the %{count} accounts with money in them.
+        only_empty: None of them hold money today. Answer them so your result is complete.
+        action: Check accounts
     plan:
       title: Optional monthly saving
       due_now: Your current year ends this month. Set aside what is left to save now.
@@ -190,9 +192,26 @@ en:
         success: Zakat is on.
         confirmation_required: Confirm that you want Sure to work out your zakat.
         obligation_pending: A zakat year is due and not fixed yet. You can change the madhhab once its obligation is fixed.
-    account_settings:
+    review:
+      title: Check your accounts
+      intro: Sure has filled in what each account is most likely for. Change any that are wrong, then confirm. Nothing counts toward your zakat until you do.
+      blocking: Accounts with money in them
+      empty_accounts: Accounts with no money today
+      empty_note: These don't change your zakat today. Answer them now so your result is complete.
+      answered: Accounts you've already answered
+      category_label: What it's for
+      share_label: Your share
+      share_hint: Leave blank to answer later.
+      shared: Shared with you
+      shared_by_you: You share this account
+      confirm: Confirm answers
+      save_changes: Save changes
+      back: Back to zakat
+    reviews:
       update:
-        success: Answer for %{account} saved.
+        success: Answers saved. Your zakat is being updated.
+        unavailable: One of these accounts is no longer available to you. Nothing was saved.
+        invalid: Some answers need fixing. Nothing was saved.
     corrections:
       accept:
         success: Change accepted.
@@ -206,6 +225,10 @@ en:
       edit:
         title: Zakat settings
         current: You follow the %{madhhab} school.
+        accounts:
+          title: Your accounts
+          body: Change what an account is for, or your share of a shared account.
+          action: Review accounts
         change:
           title: Change madhhab
           mode: Your current zakat year
