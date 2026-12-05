@@ -11,7 +11,7 @@
 
   <%= render "zakat/status", result: result, dashboard: dashboard %>
   <%= render "zakat/figures", figures: dashboard.figures %>
-  <%= render "zakat/questions", dashboard: dashboard if dashboard.questions.any? %>
+  <%= render "zakat/questions", dashboard: dashboard if dashboard.questions.any? || dashboard.review.pending? %>
   <%= render "zakat/plan", planner: dashboard.planner, currency: result.currency %>
   <%= render "zakat/monthly_breakdown", breakdowns: dashboard.monthly_breakdowns, currency: result.currency %>
   <%= render "zakat/timeline", rows: dashboard.timeline %>

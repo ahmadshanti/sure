@@ -12,7 +12,7 @@ class Zakat::EnrolmentsControllerTest < ActionDispatch::IntegrationTest
       post zakat_enrolment_url, params: { zakat_profile: { madhhab: "maliki", hanafi_nisab_metal: "silver", confirmed: "1" } }
     end
 
-    assert_redirected_to zakat_url
+    assert_redirected_to zakat_review_url
     profile = Zakat::Profile.find_by!(user: zakat_user)
     assert_equal [ "maliki", nil ], [ profile.madhhab, profile.hanafi_nisab_metal ]
     assert profile.enrolled?

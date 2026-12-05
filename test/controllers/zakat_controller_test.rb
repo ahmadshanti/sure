@@ -98,4 +98,30 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_operator queries.size, :<=, QUERY_LIMIT, "dashboard ran #{queries.size} queries"
   end
+
+  test "accounts waiting for an answer show as one link to the review, not a form each" do
+    zakat_profile(:maliki)
+    account = zakat_account(Investment)
+    zakat_balances(account, { Date.current => 5_000 })
+
+    get zakat_url
+
+    assert_select "#questions a[href=?]", zakat_review_path
+    assert_select "#questions form", count: 0
+  end
+
+  test "the nisab start date is still asked on the dashboard" do
+    zakat_profile(:maliki)
+    nisab = Zakat::Assessment::Blocker.new(kind: :needs_input, account_id: nil, rule: "nisab_start_date", date: nil)
+    Zakat::Assessment.stubs(:call).returns(
+      Zakat::Assessment::Result.new(status: :needs_input, profile: Zakat::Profile.find_by!(user: zakat_user), as_of: Date.current,
+                                    currency: "USD", expected: nil, hawls: [], blockers: [ nisab ], explanation: nil, day: nil,
+                                    plans: [], decisions: [], days: [])
+    )
+
+    get zakat_url
+
+    assert_select "#questions form[action=?]", zakat_nisab_start_path
+    assert_select "#questions a[href=?]", zakat_review_path, count: 0
+  end
 end

@@ -8,6 +8,12 @@ class Zakat::ProfilesControllerTest < ActionDispatch::IntegrationTest
     @profile = zakat_profile(:maliki)
   end
 
+  test "settings link to the account answers" do
+    get edit_zakat_profile_url
+
+    assert_select "a[href=?]", zakat_review_path
+  end
+
   test "settings render the madhhab change and the disable button" do
     get edit_zakat_profile_url
 

@@ -12,7 +12,7 @@ class Zakat::EnrolmentsController < ApplicationController
     case result.status
     when :enrolled
       Zakat::RecalculateJob.perform_later(Current.user)
-      redirect_to zakat_path, notice: t(".success")
+      redirect_to zakat_review_path, notice: t(".success")
     when :obligation_pending
       refuse(t(".obligation_pending"))
     else

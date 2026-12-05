@@ -8,6 +8,14 @@
     <%= render DS::Alert.new(variant: :error, message: @error, live: :alert) %>
   <% end %>
 
+  <%= render DS::Card.new(class: "gap-3") do %>
+    <h2 class="text-lg font-medium text-primary"><%= t(".accounts.title") %></h2>
+    <p class="text-sm text-secondary"><%= t(".accounts.body") %></p>
+    <div>
+      <%= render DS::Link.new(text: t(".accounts.action"), href: zakat_review_path, variant: :outline, icon: "list-checks") %>
+    </div>
+  <% end %>
+
   <%= render DS::Card.new do %>
     <h2 class="text-lg font-medium text-primary mb-3"><%= t(".change.title") %></h2>
     <%= styled_form_with model: @profile, scope: :zakat_profile, url: zakat_profile_path, method: :patch, class: "space-y-5" do |f| %>
