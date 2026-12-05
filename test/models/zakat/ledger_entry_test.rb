@@ -32,7 +32,7 @@ class Zakat::LedgerEntryTest < ActiveSupport::TestCase
     entry = build_entry(kind: "arrears", hawl: @hawl, reason: "import").tap(&:save!)
 
     assert_not entry.update(amount: 999)
-    entry.accept!
+    entry.reload.accept!
     assert entry.reload.accepted_at.present?
   end
 
