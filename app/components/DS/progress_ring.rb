@@ -6,6 +6,9 @@
 # component owns the geometry (radius, circumference, dash offset) and the
 # accessible progressbar markup.
 #
+# The center shows the percent, or the block when one is given (for example a
+# count of days), or nothing with show_percent: false.
+#
 # Not a segmented donut — that's the `donut-chart` Stimulus controller's job
 # (budget/dashboard breakdowns, and the goals/show ring). This is the simple
 # "X% of one thing" ring.

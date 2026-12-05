@@ -129,11 +129,13 @@ en:
         action: Check accounts
     hawl_progress:
       title: Your current zakat year
-      label: "%{percent}% of your zakat year has passed"
+      label:
+        one: "Day %{day} of %{length} of your zakat year, 1 day until zakat is due"
+        other: "Day %{day} of %{length} of your zakat year, %{count} days until zakat is due"
       days_left:
-        one: 1 day until zakat is due
-        other: "%{count} days until zakat is due"
-      day: Day %{day} of %{length} in the lunar year
+        one: day left
+        other: days left
+      day: Day %{day} of %{length}
       due: Due on %{date}
       expected_label: "Zakat if the year ended today:"
     plan:

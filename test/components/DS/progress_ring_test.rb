@@ -19,6 +19,12 @@ class DS::ProgressRingTest < ViewComponent::TestCase
     assert_no_text "40%"
   end
 
+  test "a block replaces the center percent" do
+    render_inline(DS::ProgressRing.new(percent: 40)) { "9 days" }
+    assert_text "9 days"
+    assert_no_text "40%"
+  end
+
   test "exposes a progressbar role and value only when labelled" do
     render_inline(DS::ProgressRing.new(percent: 30, label: "Goal progress"))
     assert_selector "[role='progressbar'][aria-valuenow='30'][aria-label='Goal progress']"
