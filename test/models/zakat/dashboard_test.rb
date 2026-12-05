@@ -52,6 +52,23 @@ class Zakat::DashboardTest < ActiveSupport::TestCase
     assert_instance_of Zakat::Review, board.review
   end
 
+  test "hawl progress: days into the running hawl that falls due first" do
+    hawl = running_hawl(@as_of - 100)
+    running_hawl(@as_of - 20, lot_key: "lot-2")
+
+    progress = dashboard.hawl_progress
+
+    length = (hawl.due_on - hawl.started_on).to_i
+    assert_equal [ hawl, 100, length, length - 100 ], [ progress.hawl, progress.day, progress.length, progress.days_left ]
+    assert_equal (100 * 100 / length), progress.percent
+  end
+
+  test "no hawl progress without a running hawl" do
+    finalized_hawl(Date.new(2024, 1, 1), 300)
+
+    assert_nil dashboard.hawl_progress
+  end
+
   test "monthly breakdowns: the running hawl, then the last finalized one, from the assessed days" do
     finalized_hawl(Date.new(2024, 1, 1), 300)
     last = finalized_hawl(Date.new(2024, 12, 20), 200)

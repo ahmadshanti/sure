@@ -124,4 +124,28 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "#questions form[action=?]", zakat_nisab_start_path
     assert_select "#questions a[href=?]", zakat_review_path, count: 0
   end
+
+  test "a running hawl shows as a ring of the lunar year, filled once on load" do
+    profile = zakat_profile(:maliki)
+    hawl = profile.hawls.create!(madhhab: "maliki", policy_version: "v1", started_on: Date.current - 100)
+    Zakat::Assessment.stubs(:call).returns(
+      Zakat::Assessment::Result.new(status: :final, profile: profile, as_of: Date.current, currency: "USD", expected: BigDecimal("0"),
+                                    hawls: [ hawl ], blockers: [], explanation: nil, day: nil, plans: [], decisions: [], days: [])
+    )
+
+    get zakat_url
+
+    assert_select "#hawl-progress[data-controller=zakat-hawl-ring]" do
+      assert_select "[role=progressbar][aria-valuenow=?]", (100 * 100 / (hawl.due_on - hawl.started_on).to_i).to_s
+      assert_select "[data-zakat-hawl-days-left]", text: /#{(hawl.due_on - Date.current).to_i}/
+    end
+  end
+
+  test "no ring without a running hawl" do
+    zakat_profile(:maliki)
+
+    get zakat_url
+
+    assert_select "#hawl-progress", count: 0
+  end
 end

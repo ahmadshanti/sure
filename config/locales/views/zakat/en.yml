@@ -122,6 +122,14 @@ en:
           other: Your zakat can't be worked out until you answer the %{count} accounts with money in them.
         only_empty: None of them hold money today. Answer them so your result is complete.
         action: Check accounts
+    hawl_progress:
+      title: Your current zakat year
+      label: "%{percent}% of your zakat year has passed"
+      days_left:
+        one: 1 day until zakat is due
+        other: "%{count} days until zakat is due"
+      day: Day %{day} of %{length} in the lunar year
+      due: Due on %{date}
     plan:
       title: Optional monthly saving
       due_now: Your current year ends this month. Set aside what is left to save now.

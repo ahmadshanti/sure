@@ -1,0 +1,20 @@
+<%# locals: (progress:) %>
+<% hawl = progress.hawl %>
+<% tone = progress.days_left <= 30 ? :warning : :success %>
+<%= render DS::Card.new(id: "hawl-progress", data: { controller: "zakat-hawl-ring" }) do %>
+  <div class="flex flex-col items-center gap-5 @md:flex-row @md:gap-8">
+    <%= render DS::ProgressRing.new(percent: progress.percent, size: 128, stroke_width: 10, tone: tone,
+                                    label: t("zakat.hawl_progress.label", percent: progress.percent)) %>
+    <div class="space-y-1 text-center @md:text-left">
+      <h2 class="text-sm text-secondary"><%= t("zakat.hawl_progress.title") %></h2>
+      <p class="text-2xl font-semibold text-primary tabular-nums" data-zakat-hawl-days-left>
+        <%= t("zakat.hawl_progress.days_left", count: progress.days_left) %>
+      </p>
+      <p class="text-sm text-secondary tabular-nums"><%= t("zakat.hawl_progress.day", day: progress.day, length: progress.length) %></p>
+      <p class="text-sm text-primary pt-2">
+        <%= t("zakat.hawl_progress.due", date: zakat_hijri_date(hawl.due_on)) %>
+      </p>
+      <p class="text-xs text-secondary"><%= l(hawl.due_on, format: :long) %></p>
+    </div>
+  </div>
+<% end %>

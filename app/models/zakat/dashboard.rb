@@ -12,6 +12,16 @@
 class Zakat::Dashboard
   Figures = Data.define(:currency, :expected, :due, :saved, :paid, :remaining)
   TimelineRow = Data.define(:hawl, :state, :paid, :remaining)
+  # How far into its lunar year the running hawl that falls due first is.
+  HawlProgress = Data.define(:hawl, :day, :length) do
+    def days_left
+      length - day
+    end
+
+    def percent
+      length.positive? ? day * 100 / length : 0
+    end
+  end
 
   attr_reader :result, :user
 
@@ -63,6 +73,15 @@ class Zakat::Dashboard
     return nil if hawl.nil? || result.expected.nil?
 
     Zakat::Planner.for(hawl, expected: result.expected, as_of: result.as_of)
+  end
+
+  # Nil without a running hawl.
+  def hawl_progress
+    hawl = next_running_hawl
+    return nil if hawl.nil?
+
+    length = (hawl.due_on - hawl.started_on).to_i
+    HawlProgress.new(hawl: hawl, day: (result.as_of - hawl.started_on).to_i.clamp(0, length), length: length)
   end
 
   # Month-end wealth against the nisab for the running hawl that falls due
