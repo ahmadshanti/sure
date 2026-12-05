@@ -57,6 +57,17 @@ class Zakat::AnswerAccountsTest < ActiveSupport::TestCase
     assert_nil setting_for(@credit_card)
   end
 
+  test "a changed category with a blank share is an error, not silently dropped" do
+    result = answer(
+      { account_id: @depository.id, category: "excluded", share_percent: "" },
+      { account_id: @credit_card.id, share_percent: "50" }
+    )
+
+    assert_equal :invalid, result.status
+    assert result.errors[@depository.id].present?
+    assert_nil setting_for(@credit_card)
+  end
+
   test "an account outside the user's finances saves nothing" do
     foreign = zakat_account(Depository)
 

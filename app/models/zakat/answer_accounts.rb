@@ -6,7 +6,8 @@
 # answer for another family's account as for one no longer shared.
 #
 # A row for an account the user does not own, with no share stated yet and
-# a blank share, is left for later rather than refused. An answer only
+# a blank share, is left for later rather than refused, unless the user
+# changed its category: that is an error, so the choice is not lost. An answer only
 # changes the user's own setting, so anyone the account is shared with,
 # view-only included, may state its category for their own zakat.
 #
@@ -34,7 +35,13 @@ class Zakat::AnswerAccounts
     ActiveRecord::Base.transaction do
       lock_shares
       @rows.each do |row|
-        setting = answer(accounts.fetch(row[:account_id].to_s), row)
+        account = accounts.fetch(row[:account_id].to_s)
+        if share_missing?(account, row)
+          errors[account.id] = [ I18n.t("zakat.answer_accounts.share_missing") ]
+          next
+        end
+
+        setting = answer(account, row)
         next if setting.nil?
 
         if setting.save
@@ -61,6 +68,13 @@ class Zakat::AnswerAccounts
         key = Digest::MD5.hexdigest("zakat:share:#{id}").to_i(16) % (2**62)
         ActiveRecord::Base.connection.execute(ActiveRecord::Base.sanitize_sql_array([ "SELECT pg_advisory_xact_lock(?)", key ]))
       end
+    end
+
+    # A changed category on an account whose share is not stated yet: saving
+    # nothing would silently drop the user's choice.
+    def share_missing?(account, row)
+      setting = Zakat::AccountSetting.for(account, @user)
+      setting.share_percent.nil? && row[:share_percent].blank? && row[:category].present? && row[:category] != setting.category
     end
 
     # The setting to save for the row, or nil when there is nothing to save.

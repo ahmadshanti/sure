@@ -137,9 +137,26 @@ holds money that day.
 
 | Question | When |
 | --- | --- |
-| **Your share** of an account | The account is shared with the user. Its owner starts at 100%. Shares in one account cannot add up to more than 100%. |
-| **What the account holds** (category) | The category depends on intent: trading or holding investments, withdrawable or locked pensions, personal-use or rental property, trade goods. Pension wrappers are never classified by their tax type. Only users who may edit the account can set it. |
+| **Your share** of an account | The account is shared with the user, or the user owns it and shares it with others. Its owner starts at 100%. Shares in one account cannot add up to more than 100%. |
+| **What the account holds** (category) | The category depends on intent: trading or holding investments, withdrawable or locked pensions, personal-use or rental property, trade goods. Pension wrappers are never classified by their tax type. Each user answers for their own zakat only (their own `zakat_account_settings` row), so a view-only user can answer too; nobody else's answer or the account changes. |
 | **When you first reached the nisab** | The balance history starts above the nisab, so the hawl's start is unknown. Stored as `zakat_profiles.nisab_reached_on`; the hawl runs from its latest lunar anniversary. |
+
+Account questions are answered on one review page (`/zakat/review`,
+`Zakat::ReviewsController`), not one form per account:
+
+- `Zakat::Review` lists the accounts from the assessment's blockers: those
+  holding money (`needs_input`, they block the result) first, then those
+  worth zero today (`unknown`, they keep it partial). Each shows Sure's
+  proposal (`Zakat::AccountSetting.propose`) already selected, in plain
+  words. Answers already given are listed below so they can be changed.
+- `Zakat::AnswerAccounts` saves every row in one transaction or none: one
+  invalid row (a category on the wrong side, shares over 100%) saves
+  nothing, and an account outside the user's finances saves nothing. A
+  blank share is left to answer later. An unchanged, confirmed answer is
+  not touched. Answers on one account are serialized with a transaction
+  advisory lock so two users cannot exceed 100% together.
+- New users land on the review right after opting in; the dashboard shows
+  one link to it while anything is pending; settings link to it.
 
 ## Result status
 

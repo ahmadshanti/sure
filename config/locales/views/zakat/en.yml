@@ -207,6 +207,8 @@ en:
       confirm: Confirm answers
       save_changes: Save changes
       back: Back to zakat
+    answer_accounts:
+      share_missing: Enter your share to save this answer, or leave the account as it was.
     reviews:
       update:
         success: Answers saved. Your zakat is being updated.
