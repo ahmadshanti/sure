@@ -1,6 +1,8 @@
 require "test_helper"
 
 class Account::SyncerTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+  include ZakatTestHelper
   test "post-sync auto matches only transfers touching the synced account" do
     account = accounts(:depository)
 
@@ -181,6 +183,72 @@ class Account::SyncerTest < ActiveSupport::TestCase
     assert_no_difference "DebugLogEntry.count" do
       run_sync(unanchored)
     end
+  end
+
+  test "a completed sync queues a zakat recalculation for each enrolled user who counts the account" do
+    owner = users(:empty)
+    account = zakat_account(Depository, user: owner)
+    sharer = users(:josh)
+    excluded = users(:ann)
+    not_enrolled = users(:intro_user)
+    disabled = users(:new_email)
+    [ sharer, excluded, not_enrolled, disabled ].each do |user|
+      account.account_shares.create!(user: user, include_in_finances: user != excluded)
+    end
+    [ owner, sharer, excluded ].each { |user| zakat_profile(:maliki, user: user) }
+    zakat_profile(:maliki, user: disabled).update!(disabled_at: Time.current)
+    account.syncs.create!(status: "completed", completed_at: Time.current)
+
+    Account::Syncer.new(account).perform_post_sync
+
+    queued = enqueued_jobs.select { |job| job["job_class"] == "Zakat::RecalculateJob" }
+    queued_users = queued.map { |job| GlobalID::Locator.locate(job["arguments"].first["_aj_globalid"]) }
+    assert_equal [ owner, sharer ].map(&:id).sort, queued_users.map(&:id).sort
+  end
+
+  test "a failing zakat recalculation leaves the sync completed and is logged" do
+    account = zakat_account(Depository)
+    zakat_profile(:maliki)
+    sync = account.syncs.create!
+    Account::MarketDataImporter.any_instance.stubs(:import_all)
+    Balance::Materializer.any_instance.stubs(:materialize_balances)
+    Zakat::Assessment.stubs(:call).raises(StandardError, "pool exploded")
+    Account.any_instance.expects(:broadcast_sync_complete).once
+
+    perform_enqueued_jobs(only: Zakat::RecalculateJob) do
+      sync.perform
+    end
+
+    assert sync.reload.completed?
+    entry = DebugLogEntry.where(category: "zakat").sole
+    assert_equal [ "error", account.family, zakat_user ], [ entry.level, entry.family, entry.user ]
+    assert_match(/pool exploded/, entry.message)
+  end
+
+  test "a zakat hook that cannot queue its job still lets the sync finish" do
+    account = zakat_account(Depository)
+    sync = account.syncs.create!
+    Account::MarketDataImporter.any_instance.stubs(:import_all)
+    Balance::Materializer.any_instance.stubs(:materialize_balances)
+    Zakat::RecalculateJob.stubs(:enqueue_for).raises(StandardError, "queue down")
+    Account.any_instance.expects(:broadcast_sync_complete).once
+
+    sync.perform
+
+    assert sync.reload.completed?
+    entry = DebugLogEntry.where(category: "zakat").sole
+    assert_equal [ "error", account, account.family ], [ entry.level, entry.account, entry.family ]
+    assert_match(/queue down/, entry.message)
+  end
+
+  test "a failed sync queues no zakat recalculation" do
+    account = zakat_account(Depository)
+    zakat_profile(:maliki)
+    account.syncs.create!(status: "failed", failed_at: Time.current)
+
+    Account::Syncer.new(account).perform_post_sync
+
+    assert_no_enqueued_jobs only: Zakat::RecalculateJob
   end
 
   private

@@ -21,6 +21,7 @@ class Account::Syncer
   def perform_post_sync
     account.family.auto_match_transfers!(account: account)
     restate_if_cost_basis_method_changed
+    recalculate_zakat
   end
 
   private
@@ -37,6 +38,22 @@ class Account::Syncer
       return if used.nil? || used == Account.where(id: account.id).pick(:cost_basis_method)
 
       account.sync_later
+    end
+
+    # Zakat estimates follow the balances, so a completed sync queues a
+    # recalculation for every enrolled user who counts this account. A failed
+    # sync queues none: its balances may be half written. Zakat must never
+    # fail or hold up the sync.
+    def recalculate_zakat
+      return unless account.syncs.ordered.first&.completed?
+
+      Zakat::RecalculateJob.enqueue_for(account)
+    rescue => e
+      DebugLogEntry.capture(
+        category: "zakat", level: "error", source: self.class.name, account: account, family: account.family,
+        message: "Could not queue zakat recalculation: #{e.class} - #{e.message}"
+      )
+      Sentry.capture_exception(e)
     end
 
     def materialize_balances(window_start_date: nil)

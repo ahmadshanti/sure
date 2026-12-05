@@ -138,7 +138,15 @@ recalculated. This includes changes to records from earlier months.
   it and accepts it before Remaining changes. The original record of the
   calculation is kept.
 
-A daily job finalizes hawls that reach their due date.
+The recalculation runs for every enrolled user whose zakat counts the
+account: its owner, and users it is shared with who include it in their
+finances. It rechecks every finalized hawl that fell due in the last three
+lunar years. Several syncs in a row lead to one recalculation per user, and a
+failed sync leads to none. A zakat error is logged and never fails the sync.
+
+A daily job finalizes hawls that reach their due date. If a price for the due
+date is missing, or a question is unanswered, the hawl is not finalized and
+the job tries again the next day.
 
 ## Payments and obligations
 

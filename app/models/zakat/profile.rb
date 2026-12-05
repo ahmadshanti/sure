@@ -12,6 +12,14 @@ class Zakat::Profile < ApplicationRecord
 
   scope :active, -> { where(disabled_at: nil) }
 
+  # Enrolled profiles whose pool includes the account: its owner's, and those
+  # of users it is shared with who count it in their finances (the users
+  # Account.included_in_finances_for returns it for).
+  scope :counting, ->(account) {
+    sharers = AccountShare.where(account_id: account.id, include_in_finances: true).select(:user_id)
+    active.where(user_id: account.owner_id).or(active.where(user_id: sharers))
+  }
+
   before_validation :default_enrolled_at
 
   def self.for(user)
