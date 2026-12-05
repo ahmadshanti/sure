@@ -31,6 +31,11 @@ nisab:
     rule: tolerate_one_or_two_grains   # "this is the madhhab"
     citation: { book: "al-Insaf; Kashshaf al-Qina'", ref: "3/11-12; 2/169" }
     status: documented
+  shortfall_tolerance_grams:
+    rule: { gold: 0.118, silver: 0.118 }   # two grains; applies to every nisab test, cash against gold included
+    citation: { book: "al-Insaf; Kashshaf al-Qina' (\"one or two grains\", \"this is the madhhab\")", ref: "3/11-12; 2/169" }
+    status: adopted
+    note: "The rule is documented (nisab.shortfall); the gram conversion is the team's: gold grain = 4.25/72 g, silver grain = 2.975/50.4 g."
 
 combine:
   gold_silver:
@@ -67,6 +72,22 @@ hawl:
     rule: true_if_principal_is_nisab
     citation: { book: "Kashshaf al-Qina'", ref: "2/177" }
     status: documented
+  profit_below_nisab_principal:
+    rule: join_forward_hawl_from_nisab_date
+    citation: { book: "Kashshaf al-Qina'", ref: "2/177" }
+    status: documented
+  momentary_dip_tolerance:
+    rule: none_beyond_end_of_day   # Sure stores one balance per day: any end-of-day balance below the nisab breaks
+    citation: { book: "Kashshaf al-Qina' (citing al-Muharrar: a gap under one day has no effect)", ref: "2/177" }
+    status: adopted
+  after_break:
+    rule: restart_all_as_one_lot   # when the total returns to the nisab, everything held restarts from that day
+    citation: { book: "Kashshaf al-Qina'", ref: "2/178" }
+    status: documented
+  sub_nisab_new_money:
+    rule: accumulate_forward_hawl_from_nisab_date
+    citation: { book: "Bidayat al-Mujtahid (reported consensus); al-Majmu'", ref: "2/33; 5/364-365" }
+    status: documented
 
 debts:
   owed_by_payer:
@@ -80,6 +101,20 @@ debts:
   offset_with_non_zakatable_assets:
     rule: false
     citation: { book: "Kitab al-Zawa'id states deduction with no offset condition", ref: "p. 209" }
+    status: adopted
+  lot_order:
+    rule: newest_lot_first
+    citation: { book: "Team decision 2026-12-05, following the Maliki rule (Hashiyat al-Dasuqi)", ref: "1/484" }
+    status: adopted
+
+lots:
+  value_changes:
+    rule: proportional_to_lot_value   # FX, gold/silver price and market moves: growth follows the money it grew on
+    citation: { book: "Team decision 2026-12-05", ref: "-" }
+    status: adopted
+  investment_gains:
+    rule: proportional_to_lot_value
+    citation: { book: "Team decision 2026-12-05", ref: "-" }
     status: adopted
 
 assets:

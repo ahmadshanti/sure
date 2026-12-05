@@ -69,6 +69,46 @@ class Zakat::PolicyFilesTest < ActiveSupport::TestCase
     end
   end
 
+  # Team answers of 2026-12-05 on the Hanbali tolerance and on lots.
+  test "the team's hawl and lot answers are recorded with their status" do
+    expected = {
+      "hanbali" => {
+        "nisab.shortfall_tolerance_grams" => [ { "gold" => 0.118, "silver" => 0.118 }, :adopted ],
+        "hawl.momentary_dip_tolerance" => [ "none_beyond_end_of_day", :adopted ],
+        "hawl.profit_below_nisab_principal" => [ "join_forward_hawl_from_nisab_date", :applied ],
+        "hawl.after_break" => [ "restart_all_as_one_lot", :applied ],
+        "hawl.sub_nisab_new_money" => [ "accumulate_forward_hawl_from_nisab_date", :applied ],
+        "debts.lot_order" => [ "newest_lot_first", :adopted ],
+        "lots.value_changes" => [ "proportional_to_lot_value", :adopted ],
+        "lots.investment_gains" => [ "proportional_to_lot_value", :adopted ]
+      },
+      "shafii" => {
+        "hawl.momentary_dip_tolerance" => [ "none_beyond_end_of_day", :adopted ],
+        "hawl.realised_profit_held" => [ "joins_principal", :adopted ],
+        "hawl.after_break" => [ "restart_all_as_one_lot", :applied ],
+        "hawl.sub_nisab_new_money" => [ "accumulate_forward_hawl_from_nisab_date", :applied ],
+        "lots.value_changes" => [ "proportional_to_lot_value", :adopted ],
+        "lots.investment_gains" => [ "proportional_to_lot_value", :adopted ]
+      },
+      "maliki" => {
+        "debts.offset_categories" => [ %w[rental_property investment_holding], :adopted ],
+        "debts.offset_min_holding" => [ "1_lunar_year", :applied ],
+        "debts.lot_order" => [ "newest_lot_first", :applied ],
+        "lots.value_changes" => [ "proportional_to_lot_value", :adopted ],
+        "lots.investment_gains" => [ "proportional_to_lot_value", :adopted ]
+      }
+    }
+
+    expected.each do |madhhab, rules|
+      policy = Zakat::Madhhab::Policy.for(madhhab)
+
+      rules.each do |key, (value, status)|
+        decision = policy.decision(key)
+        assert_equal [ value, status ], [ decision.value, decision.status ], "#{madhhab}: #{key}"
+      end
+    end
+  end
+
   private
     def policy_file(madhhab)
       YAML.safe_load_file(Rails.root.join("config/zakat/policies/v1/#{madhhab}.yml"))

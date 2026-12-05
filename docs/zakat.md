@@ -156,6 +156,22 @@ instead of guessing:
 - **Moon sighting.** Hijri dates are calculated, so they can be a day or two
   off a local moon-sighting calendar.
 - **Gregorian (solar) year.** Not offered; the team chose the lunar year.
+- **Shafi'i: profit sold and held as cash.** The azhar view gives profit
+  that is sold and kept as cash its own hawl. Every gain joins its principal
+  instead. Joining is the cautious choice, because zakat falls due sooner
+  rather than later (team decision, 2026-12-05).
+- **Rulings the engine does not apply yet.** Until the team rules on them,
+  these lines are marked unsupported and left out of the total:
+  Maliki trade goods (Sure cannot tell a mudir from a muhtakir);
+  Shafi'i trade goods (the nisab is checked at year end only); Shafi'i
+  silver (it does not combine with gold or cash, so it needs a hawl of its
+  own); and a Maliki principal below the nisab that profit completes, which
+  starts from the completion date and is flagged, because Sure cannot date
+  a principal built up from several small lots.
+- **Lots and value changes.** Exchange-rate, metal-price and market moves
+  are shared by all open lots in proportion to their value. A transfer back
+  from an account that does not count (a pension, a home) counts the same
+  way, as growth, not as new money.
 
 ## Consulted scholars
 

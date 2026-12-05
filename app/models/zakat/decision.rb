@@ -15,4 +15,10 @@ Zakat::Decision = Data.define(:rule_key, :status, :value, :citation) do
   def adopted?
     status == :adopted
   end
+
+  # How the explanation names the ruling's standing, e.g. "adopted by the
+  # team as the prevailing Shafi'i view".
+  def label(madhhab)
+    I18n.t("zakat.decision_labels.#{status}", madhhab: I18n.t("zakat.madhhabs.#{madhhab}"))
+  end
 end

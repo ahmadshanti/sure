@@ -48,10 +48,13 @@ class Zakat::Madhhab::Policy < Zakat::Madhhab::Base
   # The pure-metal weight that sets the nisab for paper money. Where the file
   # leaves the metal to the user (Hanafi), the profile's choice decides.
   def nisab_grams(profile)
-    metal = decision("nisab.paper_money_metal").value
-    metal = profile.hanafi_nisab_metal if metal == "user_choice"
+    BigDecimal(decision("nisab.#{nisab_metal(profile)}_grams").value.to_s)
+  end
 
-    BigDecimal(decision("nisab.#{metal}_grams").value.to_s)
+  # "gold" or "silver": the metal whose nisab paper money is measured by.
+  def nisab_metal(profile)
+    metal = decision("nisab.paper_money_metal").value
+    metal == "user_choice" ? profile.hanafi_nisab_metal : metal
   end
 
   private

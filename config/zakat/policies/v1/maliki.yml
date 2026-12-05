@@ -82,6 +82,28 @@ debts:
     rule: true                  # sellable non-basic goods held a lunar year absorb the debt first
     citation: { book: "Khalil matn with Dardir and Dasuqi", ref: "1/482-483" }
     status: documented
+  offset_categories:
+    rule: [rental_property, investment_holding]   # personal_use (home, car) is basic need and never offsets
+    citation: { book: "Team decision 2026-12-05; residence and worn clothing excluded (Hashiyat al-Dasuqi)", ref: "1/483" }
+    status: adopted
+  offset_min_holding:
+    rule: 1_lunar_year          # Sure must hold a balance for the asset at least one lunar year before the day tested
+    citation: { book: "Khalil matn with Dardir and Dasuqi (Ibn al-Qasim, mashhur)", ref: "1/482-483" }
+    status: documented
+  lot_order:
+    rule: newest_lot_first
+    citation: { book: "Hashiyat al-Dasuqi", ref: "1/484" }
+    status: documented
+
+lots:
+  value_changes:
+    rule: proportional_to_lot_value   # FX, gold/silver price and market moves: growth follows the money it grew on
+    citation: { book: "Team decision 2026-12-05", ref: "-" }
+    status: adopted
+  investment_gains:
+    rule: proportional_to_lot_value
+    citation: { book: "Team decision 2026-12-05", ref: "-" }
+    status: adopted
 
 assets:
   personal_use:

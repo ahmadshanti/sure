@@ -86,4 +86,12 @@ class Zakat::Madhhab::PolicyTest < ActiveSupport::TestCase
     assert adopted.adopted?
     assert adopted.supported?
   end
+  # The page and the explanation show adopted rulings as the team's choice.
+  test "a ruling is labelled by its status for the explanation" do
+    policy = Zakat::Madhhab::Policy.for(:shafii)
+
+    assert_equal "adopted by the team as the prevailing Shafi'i view", policy.decision("lots.value_changes").label("shafii")
+    assert_equal "documented", policy.decision("hawl.after_break").label("shafii")
+    assert_equal "unsupported: no ruling in the policy file", policy.decision("hawl.no_such_rule").label("shafii")
+  end
 end

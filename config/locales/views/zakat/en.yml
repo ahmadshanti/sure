@@ -14,6 +14,16 @@ en:
       shawwal: Shawwal
       dhu_al_qadah: Dhu al-Qa'dah
       dhu_al_hijjah: Dhu al-Hijjah
+    madhhabs:
+      hanafi: Hanafi
+      maliki: Maliki
+      shafii: Shafi'i
+      hanbali: Hanbali
+    decision_labels:
+      applied: documented
+      not_applicable: not applicable
+      adopted: adopted by the team as the prevailing %{madhhab} view
+      unsupported: "unsupported: no ruling in the policy file"
     hijri_date: "%{day} %{month} %{year} AH (approx.)"
     nisab_standards:
       gold: Gold (85 g)

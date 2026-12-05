@@ -66,6 +66,22 @@ hawl:
     rule: true_unless_realised_and_held   # profit converted to cash and held starts its own hawl (azhar)
     citation: { book: "Mughni al-Muhtaj; Rawdat al-Talibin", ref: "~2/107-108; 2/273" }
     status: documented
+  realised_profit_held:
+    rule: joins_principal       # the azhar gives it its own hawl; joining is the cautious choice (zakat falls due sooner)
+    citation: { book: "Team decision 2026-12-05; known limit in docs/zakat.md", ref: "-" }
+    status: adopted
+  momentary_dip_tolerance:
+    rule: none_beyond_end_of_day   # Sure stores one balance per day: any end-of-day balance below the nisab breaks
+    citation: { book: "al-Majmu'", ref: "6/8" }
+    status: adopted
+  after_break:
+    rule: restart_all_as_one_lot   # when the total returns to the nisab, everything held restarts from that day
+    citation: { book: "al-Majmu'", ref: "6/8" }
+    status: documented
+  sub_nisab_new_money:
+    rule: accumulate_forward_hawl_from_nisab_date
+    citation: { book: "Bidayat al-Mujtahid (reported consensus); al-Majmu'", ref: "2/33; 5/364-365" }
+    status: documented
   trade_goods_nisab_check:
     rule: year_end_only
     citation: { book: "Rawdat al-Talibin", ref: "2/267" }
@@ -84,6 +100,16 @@ debts:
     rule: not_applicable
     citation: { book: "Follows debts.owed_by_payer", ref: "-" }
     status: documented
+
+lots:
+  value_changes:
+    rule: proportional_to_lot_value   # FX, gold/silver price and market moves: growth follows the money it grew on
+    citation: { book: "Team decision 2026-12-05", ref: "-" }
+    status: adopted
+  investment_gains:
+    rule: proportional_to_lot_value
+    citation: { book: "Team decision 2026-12-05", ref: "-" }
+    status: adopted
 
 assets:
   personal_use:
