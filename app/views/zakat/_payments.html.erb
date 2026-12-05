@@ -1,0 +1,63 @@
+<%# locals: (dashboard:, options:, currency:) %>
+<section id="payments" class="space-y-4">
+  <h2 class="text-lg font-medium text-primary"><%= t("zakat.payments.title") %></h2>
+
+  <% if dashboard.pending_corrections.any? %>
+    <%= render DS::Card.new(class: "gap-3", id: "corrections") do %>
+      <h3 class="text-sm font-medium text-primary"><%= t("zakat.payments.corrections.title") %></h3>
+      <p class="text-xs text-secondary"><%= t("zakat.payments.corrections.intro") %></p>
+      <% dashboard.pending_corrections.each do |entry| %>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-primary pt-3">
+          <div>
+            <p class="text-sm text-primary">
+              <%= t("zakat.ledger_kinds.#{entry.kind}") %>: <%= zakat_money(entry.amount, entry.currency) %>
+              <% if entry.hawl %>· <%= t("zakat.payments.for_hawl", due: zakat_hijri_date(entry.hawl.due_on)) %><% end %>
+            </p>
+            <p class="text-xs text-secondary"><%= entry.reason %></p>
+          </div>
+          <div class="flex gap-2">
+            <%= render DS::Button.new(text: t("zakat.payments.corrections.accept"), href: accept_zakat_correction_path(entry), method: :patch, size: :sm) %>
+            <%= render DS::Button.new(text: t("zakat.payments.corrections.reject"), href: reject_zakat_correction_path(entry), method: :patch,
+                                      variant: :outline, size: :sm, confirm: CustomConfirm.new(title: t("zakat.payments.corrections.reject_confirm"))) %>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new(class: "gap-3") do %>
+    <h3 class="text-sm font-medium text-primary"><%= t("zakat.payments.form.title") %></h3>
+    <p class="text-xs text-secondary"><%= t("zakat.payments.form.intro") %></p>
+    <%= styled_form_with scope: :zakat_payment, url: zakat_payments_path, method: :post, class: "space-y-3" do |f| %>
+      <%= f.hidden_field :idempotency_key, value: options.new_idempotency_key %>
+      <%= f.number_field :amount, label: t("zakat.payments.form.amount"), min: "0.01", step: "0.01", required: true %>
+      <%= f.select :currency, options.currencies, { label: t("zakat.payments.form.currency"), selected: currency } %>
+      <%= f.date_field :paid_on, label: t("zakat.payments.form.paid_on"), value: Date.current.iso8601, max: Date.current.iso8601, required: true %>
+      <%= f.select :entry_id,
+                   options.linkable_entries.map { |entry| [ "#{l(entry.date)} · #{entry.name} · #{format_money(entry.amount_money)}", entry.id ] },
+                   { label: t("zakat.payments.form.entry"), help_text: t("zakat.payments.form.entry_hint"), include_blank: t("zakat.payments.form.no_entry") } %>
+      <%= f.submit t("zakat.payments.form.submit") %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new(class: "gap-2", id: "ledger") do %>
+    <h3 class="text-sm font-medium text-primary"><%= t("zakat.payments.ledger.title") %></h3>
+    <% rows = dashboard.ledger.reject { |entry| entry.correction? && entry.pending? } %>
+    <% if rows.empty? %>
+      <p class="text-sm text-secondary"><%= t("zakat.payments.ledger.empty") %></p>
+    <% else %>
+      <ul class="divide-y divide-primary">
+        <% rows.each do |entry| %>
+          <li class="py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span class="text-primary">
+              <%= l(entry.paid_on, format: :long) %> · <%= t("zakat.ledger_kinds.#{entry.kind}") %>
+              <% if entry.hawl %>· <%= t("zakat.payments.for_hawl", due: zakat_hijri_date(entry.hawl.due_on)) %><% end %>
+              <% if entry.rejected? %>· <%= t("zakat.payments.ledger.rejected") %><% end %>
+            </span>
+            <span class="text-primary font-medium"><%= zakat_money(entry.amount, entry.currency) %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+</section>

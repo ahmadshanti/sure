@@ -503,8 +503,17 @@ Rails.application.routes.draw do
 
   resource :zakat, only: :show, controller: "zakat"
   namespace :zakat do
-    resource :profile, only: %i[edit update]
+    resource :enrolment, only: :create
+    resource :profile, only: %i[edit update destroy]
+    resource :nisab_start, only: :update
     resources :account_settings, only: :update
+    resources :payments, only: :create
+    resources :corrections, only: [] do
+      member do
+        patch :accept
+        patch :reject
+      end
+    end
   end
 
   # Family-wide investment hub, built on the Reports section framework.

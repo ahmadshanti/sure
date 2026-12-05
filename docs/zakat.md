@@ -205,8 +205,10 @@ instead of guessing:
   rule). Where the policy files were silent, the team adopted the madhhab's
   prevailing view from the research, or, where the research says nothing,
   the cautious option under which zakat is not missed. Each is in the
-  policy file as `status: adopted` with the note "needs mufti review", and
-  the page labels it so:
+  policy file as `status: adopted` with the note "needs mufti review". That
+  status, basis and note are for internal review only: the page shows each
+  ruling's citation and nothing about who adopted it (team decision,
+  2026-12-05). The adopted rulings are:
   - Maliki trade goods are a mudir's: valued and counted every year
     (cautious; Sure cannot tell a mudir from a muhtakir).
   - Maliki profit that completes holdings below the nisab dates the hawl
@@ -223,6 +225,10 @@ instead of guessing:
     does not count (a pension, say) joins the open lots (cautious).
 - **Lots and value changes.** Exchange-rate, metal-price and market moves
   are shared by all open lots in proportion to their value.
+- **Duplicate background jobs elsewhere in Sure.** sidekiq-unique-jobs does
+  not deduplicate ActiveJob jobs (their lock arguments include the random
+  job id). Zakat::RecalculateJob coalesces its own runs; other jobs that rely
+  on the gem are out of scope here.
 
 ## Consulted scholars
 

@@ -1,28 +1,21 @@
-<% assessment = @assessment %>
-<div class="@container space-y-6 pb-6 lg:pb-12">
+<% result = @result %>
+<% dashboard = @dashboard %>
+<div id="zakat-dashboard" class="@container space-y-6 pb-6 lg:pb-12">
   <header class="flex flex-wrap items-start justify-between gap-3">
     <div>
       <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
-      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle", madhhab: t("zakat.madhhabs.#{result.profile.madhhab}")) %></p>
     </div>
     <%= render DS::Link.new(text: t(".settings"), href: edit_zakat_profile_path, variant: :outline, icon: "settings") %>
   </header>
 
-  <% if !assessment.profile.ready? %>
-    <%= render DS::Card.new(class: "gap-3 items-start") do %>
-      <h2 class="text-lg font-medium text-primary"><%= t(".setup.title") %></h2>
-      <p class="text-sm text-secondary"><%= t(".setup.body", currency: assessment.currency) %></p>
-      <%= render DS::Link.new(text: t(".setup.cta"), href: edit_zakat_profile_path, variant: :primary) %>
-    <% end %>
-  <% elsif assessment.nisab.nil? %>
-    <%= render DS::Alert.new(variant: :warning, message: t(".nisab_missing_rate", from: assessment.profile.price_currency, to: assessment.currency)) %>
-  <% else %>
-    <%= render "zakat/warnings", assessment: assessment %>
-    <%= render "zakat/summary", assessment: assessment %>
-    <%= render "zakat/due", assessment: assessment %>
-    <%= render "zakat/breakdown", assessment: assessment, writable_account_ids: @writable_account_ids %>
-    <%= render "zakat/monthly", assessment: assessment %>
-    <%= render "zakat/hawls", assessment: assessment %>
-    <%= render "zakat/rules", assessment: assessment %>
-  <% end %>
+  <%= render "zakat/status", result: result, dashboard: dashboard %>
+  <%= render "zakat/figures", figures: dashboard.figures %>
+  <%= render "zakat/questions", dashboard: dashboard if dashboard.questions.any? %>
+  <%= render "zakat/plan", planner: dashboard.planner, currency: result.currency %>
+  <%= render "zakat/timeline", rows: dashboard.timeline %>
+  <%= render "zakat/payments", dashboard: dashboard, options: @payment_options, currency: result.currency %>
+  <%= render "zakat/explanation", explanation: result.explanation, currency: result.currency if result.explanation %>
+
+  <p class="text-xs text-secondary"><%= t(".hijri_note") %> <%= t(".disclaimer") %></p>
 </div>

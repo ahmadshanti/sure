@@ -1,0 +1,10 @@
+<%# locals: (result:, dashboard:) %>
+<% holds = dashboard.price_holds %>
+<%= render DS::Alert.new(
+      variant: zakat_status_alert_variant(result.status),
+      title: t("zakat.statuses.#{result.status}.title"),
+      message: [
+        t("zakat.statuses.#{result.status}.body"),
+        *holds.map { |hold| t("zakat.statuses.held.on", date: l(hold.date, format: :long)) if hold.date }
+      ].compact.join(" ")
+    ) %>

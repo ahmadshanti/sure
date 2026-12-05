@@ -74,4 +74,17 @@ module ZakatTestHelper
   def zakat_pool(profile, from, to)
     Zakat::DailyPool.new(profile: profile, from: from, to: to, resolver: offline_resolver)
   end
+
+  # The parameter keys a controller left unpermitted during the block, as
+  # Rails reports them when unpermitted parameters are logged.
+  def capture_unpermitted_params
+    keys = []
+    previous = ActionController::Parameters.action_on_unpermitted_parameters
+    ActionController::Parameters.action_on_unpermitted_parameters = :log
+    callback = ->(*, payload) { keys.concat(payload[:keys]) }
+    ActiveSupport::Notifications.subscribed(callback, "unpermitted_parameters.action_controller") { yield }
+    keys
+  ensure
+    ActionController::Parameters.action_on_unpermitted_parameters = previous
+  end
 end

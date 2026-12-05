@@ -1,0 +1,35 @@
+<%# locals: (rows:) %>
+<%= render DS::Card.new(class: "gap-3", id: "timeline") do %>
+  <h2 class="text-lg font-medium text-primary"><%= t("zakat.timeline.title") %></h2>
+  <% if rows.empty? %>
+    <p class="text-sm text-secondary"><%= t("zakat.timeline.empty") %></p>
+  <% else %>
+    <ol class="divide-y divide-primary">
+      <% rows.each do |row| %>
+        <% hawl = row.hawl %>
+        <li class="py-3 flex flex-wrap items-start justify-between gap-2" data-zakat-hawl-state="<%= row.state %>">
+          <div class="space-y-0.5">
+            <p class="text-sm text-primary">
+              <%= t("zakat.timeline.period", start: zakat_hijri_date(hawl.started_on), due: zakat_hijri_date(hawl.due_on)) %>
+            </p>
+            <p class="text-xs text-secondary">
+              <%= t("zakat.timeline.gregorian", start: l(hawl.started_on, format: :long), due: l(hawl.due_on, format: :long)) %>
+              · <%= t("zakat.madhhabs.#{hawl.madhhab}") %>
+            </p>
+            <% if hawl.broken? && hawl.broken_on %>
+              <p class="text-xs text-secondary"><%= t("zakat.timeline.broken_on", date: l(hawl.broken_on, format: :long)) %></p>
+            <% end %>
+            <% if hawl.finalized? %>
+              <p class="text-xs text-secondary">
+                <%= t("zakat.timeline.obligation", due: zakat_money(hawl.amount_due, hawl.currency),
+                                                   paid: zakat_money(row.paid, hawl.currency),
+                                                   remaining: zakat_money(row.remaining, hawl.currency)) %>
+              </p>
+            <% end %>
+          </div>
+          <%= zakat_hawl_state_pill(row.state) %>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+<% end %>

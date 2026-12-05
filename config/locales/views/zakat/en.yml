@@ -14,179 +14,201 @@ en:
       shawwal: Shawwal
       dhu_al_qadah: Dhu al-Qa'dah
       dhu_al_hijjah: Dhu al-Hijjah
+    hijri_date: "%{day} %{month} %{year} AH (approx.)"
     madhhabs:
       hanafi: Hanafi
       maliki: Maliki
       shafii: Shafi'i
       hanbali: Hanbali
-    decision_labels:
-      applied: documented
-      not_applicable: not applicable
-      adopted: adopted by the team as the prevailing %{madhhab} view
-      adopted_cautious: adopted by the team as the cautious option, under which zakat is not missed
-      needs_mufti_review: "%{label}; needs mufti review"
-      unsupported: "unsupported: no ruling in the policy file"
-    hijri_date: "%{day} %{month} %{year} AH (approx.)"
-    nisab_standards:
-      gold: Gold (85 g)
-      silver: Silver (595 g)
-    hawl_methods:
-      hanafi:
-        label: Hanafi - nisab at the start and end of the year
-        hint: A dip below the nisab during the year does not matter unless your net wealth falls to zero.
-      majority:
-        label: Maliki, Shafi'i and Hanbali - nisab every day of the year
-        hint: One day below the nisab ends the year; a new year starts when wealth reaches the nisab again.
-    calendars:
-      lunar:
-        label: Lunar (hijri) year - 2.5%
-        hint: The zakat year is twelve hijri months, about 354 days.
-      solar:
-        label: Gregorian year - 2.5775%
-        hint: AAOIFI raises the rate to make up for the solar year being about 11 days longer.
-    treatments:
-      cash:
-        label: Cash and bank balances
-        rule: Counted in full. Money held is zakatable at 2.5% once it reaches the nisab and a year passes.
-      crypto:
-        label: Cryptocurrency
-        rule: Counted in full at market value, like cash or trade goods.
-      gold_silver:
-        label: Gold and silver
-        rule: Counted in full. Gold and silver kept as savings or investment are always zakatable; for jewellery worn for personal use the Hanafi school requires zakat and the other schools do not.
-      trade_goods:
-        label: Held for resale (trade goods)
-        rule: Counted in full at market value because it was bought to be sold.
-      trading_shares:
-        label: Shares held to trade
-        rule: Counted in full at market value, like trade goods. Choose "long-term shares" if you hold them for dividends or growth.
-      long_term_shares:
-        label: Long-term shares
-        rule: Cash in the account counts in full; holdings count at %{percent}% of market value as a proxy for the companies' zakatable assets (NZF's rule of thumb is 25%).
-      retirement:
-        label: Retirement or pension account
-        rule: Counts at %{percent}% - set this to what you would receive if you withdrew today, after penalties and tax.
-      custom_percent:
-        label: Custom share
-        rule: Counts at %{percent}% of the balance, as you set it.
-      personal_use:
-        label: Personal use (exempt)
-        rule: Not counted. There is no zakat on a home you live in, a car you drive or other things kept for use.
-      excluded:
-        label: Not mine / leave out
-        rule: Left out of the calculation, for example money you hold for someone else.
-      deduct_full:
-        label: Debt due now - deduct in full
-        rule: Deducted in full, as a debt payable within the year.
-      deduct_twelve_months:
-        label: Long-term debt - deduct 12 months of instalments
-        rule: Deducts up to 12 monthly instalments of %{instalment}, never more than the balance owed.
-        rule_missing_instalment: Deducts up to 12 monthly instalments, but no instalment is known, so nothing is deducted. Enter the monthly instalment.
-      not_deducted:
-        label: Not deducted
-        rule: Not deducted. Some scholars, following Abu Hanifah's own view, do not let long-term debt reduce zakat.
+    metals:
+      gold: Gold
+      silver: Silver
+    categories:
+      cash: Cash and bank balances
+      crypto: Cryptocurrency
+      gold: Gold kept as savings or investment
+      silver: Silver kept as savings or investment
+      trade_goods: Goods held for resale
+      investment_trading: Investments held to trade
+      investment_holding: Investments held long term
+      retirement_withdrawable: Retirement money I can withdraw now
+      retirement_locked: Retirement money I cannot withdraw yet
+      personal_use: For personal use (home, car)
+      rental_property: Property rented out
+      debt: A debt I owe
+      excluded: Not mine / leave out
+    hawl_states:
+      running: Running
+      broken: Ended early
+      due: Due
+      due_waiting_price: Due, waiting for a price
+      finalized: Due and recorded
     statuses:
-      completed: Zakat due
-      below_nisab: Below nisab at the anniversary
-      interrupted: Interrupted
-      in_progress: In progress
+      final:
+        title: Your zakat is up to date
+        body: Every account is answered and every price is known.
+      needs_input:
+        title: A few answers are needed
+        body: Some accounts need your answer before your zakat can be worked out. Answer the questions below.
+      held:
+        title: Waiting for a price
+        body: A gold, silver or exchange rate price could not be found yet, so some figures are not shown. They fill in once the price is available.
+        "on": "Price needed for %{date}."
+      partial:
+        title: Partly worked out
+        body: Part of your zakat could not be worked out with the rulings available. The figures below leave that part out.
+    line_statuses:
+      counted: Counted
+      deducted: Deducted
+      excluded: Not counted
+      needs_input: Waiting for your answer
+      unsupported: Not worked out
+      held: Waiting for a price
+    ledger_kinds:
+      payment: Payment
+      advance: Paid in advance
+      arrears: Extra zakat owed
+      overpayment: Overpaid
+      cancellation: Cancelled
+    opt_in:
+      subtitle: Work out your zakat from the balances Sure already keeps.
+      explain:
+        title: Zakat is optional
+        optional: Not everyone who uses Sure is Muslim, so zakat is off until you turn it on. Only you see your zakat.
+        how: You choose your school of thought (madhhab). Sure then follows that school's rulings, uses the Hijri (lunar) year and a rate of 2.5%, and prices gold, silver and currencies on the server.
+        not_a_fatwa: This is an estimate to help you prepare, not a fatwa. For your own situation, ask a scholar you trust.
+      steps:
+        madhhab: Step 1 - your madhhab
+        metal: Step 2 - Hanafi only
+        confirm: Step 3 - confirm
+      madhhab: Madhhab
+      madhhab_hint: The rulings of this school decide how your wealth is counted. You can change it later in the settings.
+      metal: Nisab metal (Hanafi only)
+      metal_hint: Hanafi scholars measure paper money against gold or silver. Maliki, Shafi'i and Hanbali users use gold.
+      metal_blank: Choose a metal
+      confirm: I want Sure to work out my zakat.
+      submit: Turn on zakat
     show:
       title: Zakat
-      subtitle: Your expected zakat, worked out from the balances in your accounts.
+      subtitle: Following the %{madhhab} school, on the Hijri (lunar) year.
       settings: Settings
-      setup:
-        title: Set up your zakat
-        body: Choose the nisab standard and enter today's gold or silver price per gram so the nisab can be worked out in %{currency}.
-        cta: Set up zakat
-      nisab_missing_rate: There is no stored exchange rate from %{from} to %{to}, so the nisab cannot be converted. Enter the metal price in %{to}.
-      summary:
-        expected: Expected zakat
-        expected_hint: "%{rate} of today's net zakatable wealth"
-        wealth: Net zakatable wealth today
-        nisab: Nisab
-        nisab_hint: "%{grams} g of %{metal} at %{price} per gram"
-        below_nisab: Your net zakatable wealth is below the nisab, so no zakat is building up right now.
-        due_on: Due on %{date}
-        days_left:
-          one: 1 day left
-          other: "%{count} days left"
-        hawl_started: Hawl started on %{date}
-        hawl_progress: Hawl progress
-        no_hawl: No hawl is running. One starts on the first day your net zakatable wealth reaches the nisab.
-        history_start_note: Your wealth was already above the nisab on %{date}, the first day checked, so your hawl may have started earlier.
-      due:
-        title: Zakat that has fallen due
-        empty: No hawl completed with the nisab in the history checked (since %{date}).
-        hawl: Hawl
-        due_date: Due date
-        wealth: Wealth on due date
-        amount: Zakat
-        paid_note: Sure does not track whether you paid these. Pay what is outstanding as soon as you can.
-      hawls:
-        title: Hawl history
-        period: Period
-        status: Status
-        detail: Detail
-        lowest: Lowest net wealth %{amount} on %{date}
-        ended: Ended %{date} at %{amount}
-      breakdown:
-        title: How it is calculated
-        intro: "Net zakatable wealth on %{date}: what each account adds, after its rule, converted to %{currency}."
-        account: Account
-        rule: Rule
-        balance: Balance
-        counts: Counts
-        total: Net zakatable wealth
-        zakat_line: "%{rate} of %{wealth}"
-        needs_review: Check this
-        change: Change rule
-        read_only: Only someone who can edit this account can change its rule.
-        sources: Sources
-        default_note: Default rule - choose the one that matches why you hold this account.
+      hijri_note: Hijri dates use the tabular calendar and can differ by a day or two from your local moon-sighting calendar.
+      disclaimer: This is an estimate to help you prepare, not a fatwa. For your own situation, ask a scholar you trust.
+      figures:
+        label: Zakat figures
+        waiting_for_price: Waiting for a price
+        expected: Expected
+        expected_hint: 2.5% of today's zakatable wealth, if the year ended now
+        due: Due
+        due_hint: Zakat fixed on past due dates
+        saved: Saved
+        saved_hint: Set aside for the current year
+        paid: Paid
+        paid_hint: Payments recorded toward due zakat
+        remaining: Remaining
+        remaining_hint: Still to pay on due zakat
+    questions:
+      title: Questions
+      intro: Your answers decide how these accounts count. Nothing is counted on a guess.
+      share_percent: This account is shared with you. What share of the money in it is yours?
+      category: What is the money in this account for?
+      nisab_start_date: Your wealth was already above the nisab when your history in Sure starts. On what date did it first reach the nisab?
+      nisab_date: Date your wealth reached the nisab
+      category_label: What the money is for
+      category_hint: This decides whether and how the account counts toward zakat.
+      ask_owner: Only someone who can edit this account can set what it is for. Ask its owner.
+      share_label: Your share (%)
+      share_hint: 100 if all of it is yours.
+      save: Save answer
+    plan:
+      title: Optional monthly saving
+      due_now: Your current year ends this month. Set aside what is left to save now.
       monthly:
-        title: Month by month
-        intro: Net zakatable wealth at the end of each month, and the zakat it would carry if your year ended then. An estimate - zakat is due once, on the anniversary.
-        month: Month
-        wealth: Net zakatable wealth
-        nisab: Nisab met
-        zakat: Zakat if due then
-        met: "Yes"
-        not_met: "No"
-      warnings:
-        review:
-          one: 1 account uses a default rule that depends on why you hold it. Check it below.
-          other: "%{count} accounts use default rules that depend on why you hold them. Check them below."
-        missing_rate: "No exchange rate is stored for: %{accounts}. They are left out on the days without a rate."
-        syncing: Some accounts are still syncing. The figures update when the sync finishes.
-      rules:
-        title: Rules used
-        nisab: "Nisab: %{grams} g of %{metal}."
-        rate: "Rate: %{rate} of net zakatable wealth (%{calendar})."
-        hawl: "Hawl: %{method}"
-        hijri: Hijri dates use the tabular calendar and can differ by a day or two from your local moon-sighting calendar.
-        disclaimer: This is an estimate to help you prepare. For your own situation, ask a scholar you trust.
-        docs: The full rules, sources, assumptions and limits are in docs/zakat.md.
-    account_setting_form:
-      treatment: Rule
-      percent: Share counted (%)
-      percent_hint: Leave blank for the default.
-      instalment: Monthly instalment (%{currency})
-      instalment_hint: Leave blank to use the loan's contracted payment.
-      save: Save rule
+        one: Set aside %{amount} this month to be ready by the end of your year.
+        other: Set aside %{amount} a month for %{count} Hijri months to be ready by the end of your year.
+      detail: "Expected %{expected}, saved %{saved}, year ends %{due_on}."
+      note: Saving is only a plan. It is not recorded as a payment.
+    timeline:
+      title: Your zakat years (hawl)
+      empty: No zakat year has started yet. One starts on the first day your zakatable wealth reaches the nisab.
+      period: "%{start} to %{due}"
+      gregorian: "%{start} to %{due}"
+      broken_on: Ended on %{date}
+      obligation: "Due %{due}, paid %{paid}, remaining %{remaining}"
+    payments:
+      title: Payments
+      for_hawl: year ending %{due}
+      corrections:
+        title: Changes to review
+        intro: Records for a past year changed after its zakat was fixed. Accept a change to count it, or reject it to keep the amount as it was.
+        accept: Accept
+        reject: Reject
+        reject_confirm: Reject this change?
+      form:
+        title: Record a payment
+        intro: The payment goes to the oldest year with zakat still to pay first.
+        amount: Amount paid
+        currency: Currency
+        paid_on: Date paid
+        entry: Linked transaction (optional)
+        entry_hint: The transaction in Sure that paid it, if there is one.
+        no_entry: No linked transaction
+        submit: Record payment
+      ledger:
+        title: Payment history
+        empty: No payments recorded yet.
+        rejected: rejected
+      create:
+        recorded: Payment recorded.
+        duplicate: This payment was already recorded.
+        held: The exchange rate for that day is not available yet, so nothing was recorded. Try again later.
+        invalid: Enter an amount above zero, a currency from the list and a date that is not in the future.
+    explanation:
+      title: How it is worked out
+      pool: "Zakatable wealth on %{date}: %{amount}."
+      nisab: " Nisab: %{amount}."
+      rules: Rulings of the %{madhhab} school used
+    enrolments:
+      create:
+        success: Zakat is on.
+        confirmation_required: Confirm that you want Sure to work out your zakat.
     account_settings:
       update:
-        success: Zakat rule for %{account} saved.
+        success: Answer for %{account} saved.
+    corrections:
+      accept:
+        success: Change accepted.
+      reject:
+        success: Change rejected.
+    nisab_starts:
+      update:
+        success: Date saved.
+        invalid: Enter a date that is not in the future.
     profiles:
       edit:
         title: Zakat settings
-        nisab_standard: Nisab standard
-        nisab_hint: AAOIFI uses gold. Many scholars prefer silver because its lower nisab helps more people in need.
-        gold_price: Gold price per gram (%{currency})
-        silver_price: Silver price per gram (%{currency})
-        price_hint: Enter today's price of pure (24 karat) gold or pure silver. Only the price for your chosen standard is required.
-        hawl_method: When a dip below the nisab ends the year
-        calendar: Zakat year
-        save: Save settings
-        cancel: Cancel
+        current: You follow the %{madhhab} school.
+        change:
+          title: Change madhhab
+          mode: Your current zakat year
+          modes:
+            continue:
+              label: Continue it
+              hint: Keep the date your current year started and apply the new school's rulings from now on.
+            restart:
+              label: Start a new year today
+              hint: End the current year today and start a new one under the new school.
+          due_note: If a year has reached its due date and is still being worked out, finish it first; you can change your madhhab once its zakat is recorded.
+          submit: Change madhhab
+        disable:
+          title: Turn off zakat
+          body: Your past years and payments are kept. You can turn zakat on again at any time.
+          submit: Turn off zakat
+          confirm: Turn off zakat?
+        back: Back to zakat
       update:
-        success: Zakat settings saved.
+        success: Madhhab changed.
+        invalid: Choose a madhhab, the nisab metal if you are Hanafi, and what happens to your current year.
+        obligation_pending: A zakat year has reached its due date and its zakat is still being worked out under your current madhhab. Wait until it is recorded, then change your madhhab.
+      destroy:
+        success: Zakat is off. Your records are kept.

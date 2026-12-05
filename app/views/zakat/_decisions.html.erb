@@ -1,0 +1,15 @@
+<%# locals: (decisions:) %>
+<% if decisions.any? %>
+  <ul class="space-y-1">
+    <% decisions.each do |decision| %>
+      <% citation = decision.children.find { |node| node.kind == :citation } %>
+      <li class="text-xs text-secondary">
+        <span class="text-primary"><%= decision.key.to_s.tr("._", "  ").humanize %>:</span>
+        <%= decision.value.is_a?(Hash) || decision.value.is_a?(Array) ? decision.value.to_json : decision.value.to_s.tr("_", " ") %>
+        <% if citation %>
+          — <% if citation.value.present? %><%= link_to citation.label, citation.value, class: "underline", target: "_blank", rel: "noopener" %><% else %><%= citation.label %><% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

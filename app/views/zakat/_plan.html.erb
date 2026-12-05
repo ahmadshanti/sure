@@ -1,0 +1,18 @@
+<%# locals: (planner:, currency:) %>
+<% if planner %>
+  <%= render DS::Card.new(class: "gap-2", id: "plan") do %>
+    <h2 class="text-lg font-medium text-primary"><%= t("zakat.plan.title") %></h2>
+    <% if planner.due_now? %>
+      <p class="text-sm text-primary"><%= t("zakat.plan.due_now") %></p>
+    <% else %>
+      <p class="text-sm text-primary">
+        <%= t("zakat.plan.monthly", amount: zakat_money(planner.monthly_saving, currency), count: planner.months_left) %>
+      </p>
+    <% end %>
+    <p class="text-xs text-secondary">
+      <%= t("zakat.plan.detail", expected: zakat_money(planner.expected, currency), saved: zakat_money(planner.saved, currency),
+                                 due_on: zakat_hijri_date(planner.due_on)) %>
+    </p>
+    <p class="text-xs text-subdued"><%= t("zakat.plan.note") %></p>
+  <% end %>
+<% end %>

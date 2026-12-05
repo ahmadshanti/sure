@@ -1,0 +1,33 @@
+<%# locals: (explanation:, currency:) %>
+<% pool = explanation.children.find { |node| node.kind == :pool } %>
+<% rules = explanation.children.find { |node| node.kind == :rules } %>
+<%= render DS::Card.new(class: "gap-3", id: "explanation") do %>
+  <h2 class="text-lg font-medium text-primary"><%= t("zakat.explanation.title") %></h2>
+
+  <% if pool %>
+    <% nisab = pool.children.find { |node| node.kind == :nisab } %>
+    <p class="text-sm text-secondary">
+      <%= t("zakat.explanation.pool", date: l(pool.key, format: :long), amount: zakat_money(pool.value, currency)) %>
+      <% if nisab %><%= t("zakat.explanation.nisab", amount: zakat_money(nisab.value, currency)) %><% end %>
+    </p>
+    <ul class="divide-y divide-primary">
+      <% pool.children.select { |node| node.kind == :line }.each do |line| %>
+        <li class="py-2 space-y-1">
+          <div class="flex flex-wrap justify-between gap-2 text-sm">
+            <span class="text-primary"><%= line.label %></span>
+            <span class="text-primary">
+              <%= line.value.nil? ? t("zakat.line_statuses.#{line.status}") : zakat_money(line.value, currency) %>
+            </span>
+          </div>
+          <%= render "zakat/decisions", decisions: line.children %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if rules&.children&.any? %>
+    <%= render DS::Disclosure.new(title: t("zakat.explanation.rules", madhhab: t("zakat.madhhabs.#{rules.key}"))) do %>
+      <%= render "zakat/decisions", decisions: rules.children %>
+    <% end %>
+  <% end %>
+<% end %>

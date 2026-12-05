@@ -1,0 +1,10 @@
+<%# locals: (figures:) %>
+<section class="grid grid-cols-2 @lg:grid-cols-5 gap-3" aria-label="<%= t("zakat.show.figures.label") %>">
+  <% { expected: figures.expected, due: figures.due, saved: figures.saved, paid: figures.paid, remaining: figures.remaining }.each do |key, amount| %>
+    <%= render DS::Card.new(class: "gap-1", data: { zakat_figure: key }) do %>
+      <p class="text-xs text-secondary"><%= t("zakat.show.figures.#{key}") %></p>
+      <p class="text-lg font-semibold text-primary"><%= zakat_money(amount, figures.currency) %></p>
+      <p class="text-xs text-subdued"><%= t("zakat.show.figures.#{key}_hint") %></p>
+    <% end %>
+  <% end %>
+</section>

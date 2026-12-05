@@ -1,49 +1,37 @@
-<% currency = @profile.price_currency %>
 <div class="max-w-xl space-y-6 pb-6 lg:pb-12">
   <header>
     <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t(".current", madhhab: t("zakat.madhhabs.#{@profile.madhhab}")) %></p>
   </header>
 
+  <% if @error %>
+    <%= render DS::Alert.new(variant: :error, message: @error, live: :alert) %>
+  <% end %>
+
   <%= render DS::Card.new do %>
-    <%= styled_form_with model: @profile,
-                         scope: :zakat_profile,
-                         url: zakat_profile_path,
-                         method: :patch,
-                         class: "space-y-5" do |f| %>
-      <%= f.select :nisab_standard,
-                   Zakat::NISAB_STANDARDS.map { |standard| [ t("zakat.nisab_standards.#{standard}"), standard ] },
-                   { label: t(".nisab_standard"), help_text: t(".nisab_hint") } %>
-
-      <%= f.number_field :gold_price_per_gram,
-                         label: t(".gold_price", currency: currency),
-                         help_text: t(".price_hint"),
-                         min: 0, step: "0.0001" %>
-
-      <%= f.number_field :silver_price_per_gram,
-                         label: t(".silver_price", currency: currency),
-                         min: 0, step: "0.0001" %>
-
+    <h2 class="text-lg font-medium text-primary mb-3"><%= t(".change.title") %></h2>
+    <%= styled_form_with model: @profile, scope: :zakat_profile, url: zakat_profile_path, method: :patch, class: "space-y-5" do |f| %>
+      <%= f.select :madhhab, zakat_madhhab_options, { label: t("zakat.opt_in.madhhab") } %>
+      <%= f.select :hanafi_nisab_metal, zakat_metal_options,
+                   { label: t("zakat.opt_in.metal"), help_text: t("zakat.opt_in.metal_hint"), include_blank: t("zakat.opt_in.metal_blank") } %>
       <div class="space-y-1">
-        <%= f.select :hawl_method,
-                     Zakat::HAWL_METHODS.map { |method| [ t("zakat.hawl_methods.#{method}.label"), method ] },
-                     { label: t(".hawl_method") } %>
-        <% Zakat::HAWL_METHODS.each do |method| %>
-          <p class="text-xs text-secondary"><%= t("zakat.hawl_methods.#{method}.hint") %></p>
+        <%= f.select :mode, Zakat::ChangeMadhhab::MODES.map { |mode| [ t(".change.modes.#{mode}.label"), mode ] },
+                     { label: t(".change.mode"), selected: "continue" } %>
+        <% Zakat::ChangeMadhhab::MODES.each do |mode| %>
+          <p class="text-xs text-secondary"><%= t(".change.modes.#{mode}.hint") %></p>
         <% end %>
       </div>
-
-      <div class="space-y-1">
-        <%= f.select :calendar,
-                     Zakat::CALENDARS.map { |calendar| [ t("zakat.calendars.#{calendar}.label"), calendar ] },
-                     { label: t(".calendar") } %>
-        <% Zakat::CALENDARS.each do |calendar| %>
-          <p class="text-xs text-secondary"><%= t("zakat.calendars.#{calendar}.hint") %></p>
-        <% end %>
-      </div>
-
-      <%= f.submit t(".save") %>
+      <p class="text-xs text-secondary"><%= t(".change.due_note") %></p>
+      <%= f.submit t(".change.submit") %>
     <% end %>
   <% end %>
 
-  <%= link_to t(".cancel"), zakat_path, class: "text-sm text-link underline" %>
+  <%= render DS::Card.new(class: "gap-3") do %>
+    <h2 class="text-lg font-medium text-primary"><%= t(".disable.title") %></h2>
+    <p class="text-sm text-secondary"><%= t(".disable.body") %></p>
+    <%= render DS::Button.new(text: t(".disable.submit"), href: zakat_profile_path, method: :delete, variant: :destructive,
+                              confirm: CustomConfirm.new(title: t(".disable.confirm"))) %>
+  <% end %>
+
+  <%= link_to t(".back"), zakat_path, class: "text-sm text-link underline" %>
 </div>

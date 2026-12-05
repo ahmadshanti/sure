@@ -1,0 +1,42 @@
+<div class="max-w-2xl space-y-6 pb-6 lg:pb-12">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t("zakat.show.title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t("zakat.opt_in.subtitle") %></p>
+  </header>
+
+  <%= render DS::Card.new(class: "gap-3") do %>
+    <h2 class="text-lg font-medium text-primary"><%= t("zakat.opt_in.explain.title") %></h2>
+    <p class="text-sm text-secondary"><%= t("zakat.opt_in.explain.optional") %></p>
+    <p class="text-sm text-secondary"><%= t("zakat.opt_in.explain.how") %></p>
+    <p class="text-sm text-secondary"><%= t("zakat.opt_in.explain.not_a_fatwa") %></p>
+  <% end %>
+
+  <% if @profile.errors.any? %>
+    <%= render DS::Alert.new(variant: :error, message: @profile.errors.full_messages.to_sentence, live: :alert) %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <%= styled_form_with model: @profile, scope: :zakat_profile, url: zakat_enrolment_path, method: :post, class: "space-y-5" do |f| %>
+      <div class="space-y-1">
+        <p class="text-xs font-medium text-secondary uppercase"><%= t("zakat.opt_in.steps.madhhab") %></p>
+        <%= f.select :madhhab, zakat_madhhab_options, { label: t("zakat.opt_in.madhhab"), help_text: t("zakat.opt_in.madhhab_hint") }, { required: true } %>
+      </div>
+
+      <div class="space-y-1">
+        <p class="text-xs font-medium text-secondary uppercase"><%= t("zakat.opt_in.steps.metal") %></p>
+        <%= f.select :hanafi_nisab_metal, zakat_metal_options,
+                     { label: t("zakat.opt_in.metal"), help_text: t("zakat.opt_in.metal_hint"), include_blank: t("zakat.opt_in.metal_blank") } %>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-xs font-medium text-secondary uppercase"><%= t("zakat.opt_in.steps.confirm") %></p>
+        <label class="flex items-start gap-2 text-sm text-primary">
+          <%= check_box_tag "zakat_profile[confirmed]", "1", false, id: "zakat_profile_confirmed", class: "mt-0.5" %>
+          <span><%= t("zakat.opt_in.confirm") %></span>
+        </label>
+      </div>
+
+      <%= f.submit t("zakat.opt_in.submit") %>
+    <% end %>
+  <% end %>
+</div>
