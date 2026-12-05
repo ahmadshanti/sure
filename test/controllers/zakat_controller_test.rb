@@ -138,6 +138,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "#hawl-progress[data-controller=zakat-hawl-ring]" do
       assert_select "[role=progressbar][aria-valuenow=?]", (100 * 100 / (hawl.due_on - hawl.started_on).to_i).to_s
       assert_select "[data-zakat-hawl-days-left]", text: /#{(hawl.due_on - Date.current).to_i}/
+      assert_select "[data-zakat-hawl-expected].privacy-sensitive", text: /\$0/
     end
   end
 

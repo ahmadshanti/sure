@@ -1,4 +1,4 @@
-<%# locals: (progress:) %>
+<%# locals: (progress:, expected:, currency:) %>
 <% hawl = progress.hawl %>
 <% tone = progress.days_left <= 30 ? :warning : :success %>
 <%= render DS::Card.new(id: "hawl-progress", data: { controller: "zakat-hawl-ring" }) do %>
@@ -15,6 +15,10 @@
         <%= t("zakat.hawl_progress.due", date: zakat_hijri_date(hawl.due_on)) %>
       </p>
       <p class="text-xs text-secondary"><%= l(hawl.due_on, format: :long) %></p>
+      <p class="text-sm text-secondary pt-2">
+        <%= t("zakat.hawl_progress.expected_label") %>
+        <span class="font-semibold text-primary privacy-sensitive" data-zakat-hawl-expected><%= zakat_money(expected, currency) %></span>
+      </p>
     </div>
   </div>
 <% end %>

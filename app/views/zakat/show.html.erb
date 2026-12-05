@@ -11,7 +11,7 @@
 
   <%= render "zakat/status", result: result, dashboard: dashboard %>
   <% if (progress = dashboard.hawl_progress) %>
-    <%= render "zakat/hawl_progress", progress: progress %>
+    <%= render "zakat/hawl_progress", progress: progress, expected: result.expected, currency: result.currency %>
   <% end %>
   <%= render "zakat/figures", figures: dashboard.figures %>
   <%= render "zakat/questions", dashboard: dashboard if dashboard.questions.any? || dashboard.review.pending? %>

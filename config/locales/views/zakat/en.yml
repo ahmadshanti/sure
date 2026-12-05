@@ -130,6 +130,7 @@ en:
         other: "%{count} days until zakat is due"
       day: Day %{day} of %{length} in the lunar year
       due: Due on %{date}
+      expected_label: "Zakat if the year ended today:"
     plan:
       title: Optional monthly saving
       due_now: Your current year ends this month. Set aside what is left to save now.
